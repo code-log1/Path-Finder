@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VOSTOK-9</title>
+<style>
+  :root {
+    --bg: #040608;
+    --panel: rgba(8, 12, 16, 0.92);
+    --border: #24323d;
+    --phosphor: #7ef2a6;
+    --amber: #f2a950;
+    --danger: #e84545;
+    --muted: #6c7f8c;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    color: #d8e3e8;
+    font-family: "Courier New", Courier, monospace;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #stage {
+    position: relative;
+    width: 100vw;
+    height: 56.25vw;
+    max-height: 100vh;
+    max-width: 177.78vh;
+    background: #030507;
+    overflow: hidden;
+    border: 1px solid #151e24;
+    box-shadow: 0 0 80px rgba(0, 0, 0, 0.95);
+  }
+
+  canvas#gameCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Scanlines & vignette overlay */
+  .crt-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.22) 3px
+      ),
+      radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.78) 100%);
+    z-index: 20;
+  }
+
+  /* HUD during gameplay */
+  #hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
+    display: none;
+  }
+
+  .hud-top-right {
+    position: absolute;
+    top: 18px;
+    right: 24px;
+    text-align: right;
+    text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
+  }
+
+  #clockDisplay {
+    font-size: clamp(22px, 2.8vw, 38px);
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #e7f0f5;
+  }
+
+  #nightDisplay {
+    font-size: clamp(12px, 1.3vw, 17px);
+    color: var(--amber);
+    letter-spacing: 3px;
+    margin-top: 4px;
+  }
+
+  .hud-bottom-left {
+    position: absolute;
+    bottom: 22px;
+    left: 24px;
+    text-shadow: 0 0 8px #000;
+  }
+
+  #powerText {
+    font-size: clamp(15px, 1.8vw, 24px);
+    font-weight: bold;
+    color: #dce9ef;
+  }
+
+  #usageRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: clamp(11px, 1.1vw, 14px);
+    color: var(--muted);
+  }
+
+  .usage-bar {
+    width: 14px;
+    height: 16px;
+    background: #1a242b;
+    border: 1px solid #30414d;
+  }
+
+  .usage-bar.active.lvl1 { background: #5be38d; box-shadow: 0 0 6px #5be38d; }
+  .usage-bar.active.lvl2 { background: #e8d245; box-shadow: 0 0 6px #e8d245; }
+  .usage-bar.active.lvl3 { background: #f28c38; box-shadow: 0 0 6px #f28c38; }
+  .usage-bar.active.lvl4 { background: #e84545; box-shadow: 0 0 8px #e84545; }
+
+  #hintText {
+    position: absolute;
+    top: 16px;
+    left: 22px;
+    font-size: clamp(10px, 1vw, 13px);
+    color: rgba(185, 205, 218, 0.55);
+    line-height: 1.5;
+  }
+
+  /* Monitor Toggle Bar */
+  #monitorToggle {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36%;
+    min-width: 240px;
+    padding: 10px 16px;
+    background: rgba(15, 24, 31, 0.72);
+    border: 2px solid rgba(126, 242, 166, 0.45);
+    color: var(--phosphor);
+    font-family: inherit;
+    font-size: clamp(12px, 1.25vw, 16px);
+    font-weight: bold;
+    letter-spacing: 2px;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: all 0.15s ease;
+    text-align: center;
+    z-index: 18;
+  }
+
+  #monitorToggle:hover {
+    background: rgba(25, 45, 38, 0.9);
+    border-color: var(--phosphor);
+    box-shadow: 0 0 18px rgba(126, 242, 166, 0.35);
+  }
+
+  /* Camera Overlay UI */
+  #camUI {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+    z-index: 16;
+  }
+
+  .cam-rec {
+    position: absolute;
+    top: 22px;
+    left: 28px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--phosphor);
+    font-size: clamp(13px, 1.4vw, 18px);
+    letter-spacing: 2px;
+    text-shadow: 0 0 8px rgba(126, 242, 166, 0.5);
+  }
+
+  .rec-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--danger);
+    animation: blink 1s steps(2, start) infinite;
+  }
+
+  @keyframes blink {
+    to { opacity: 0.15; }
+  }
+
+  .cam-map-box {
+    position: absolute;
+    bottom: 68px;
+    right: 26px;
+    width: clamp(230px, 24vw, 330px);
+    height: clamp(185px, 19vw, 260px);
+    background: rgba(4, 10, 12, 0.84);
+    border: 1px solid rgba(126, 242, 166, 0.45);
+    padding: 10px;
+    pointer-events: auto;
+  }
+
+  .cam-map-title {
+    font-size: 11px;
+    color: var(--phosphor);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid rgba(126, 242, 166, 0.25);
+    padding-bottom: 4px;
+  }
+
+  .cam-grid {
+    position: relative;
+    width: 100%;
+    height: calc(100% - 24px);
+  }
+
+  .cam-line {
+    position: absolute;
+    background: rgba(126, 242, 166, 0.25);
+  }
+
+  .cam-btn {
+    position: absolute;
+    width: 31%;
+    padding: 5px 4px;
+    background: rgba(10, 22, 20, 0.92);
+    border: 1px solid #3c6e55;
+    color: #a9e8c1;
+    font-family: inherit;
+    font-size: clamp(9px, 0.85vw, 12px);
+    text-align: center;
+    cursor: pointer;
+    transition: 0.12s;
+  }
+
+  .cam-btn:hover {
+    border-color: var(--phosphor);
+    background: rgba(24, 52, 42, 0.95);
+  }
+
+  .cam-btn.selected {
+    background: #225c3e;
+    border-color: #b4ffd0;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(126, 242, 166, 0.5);
+  }
+
+  .cam-you {
+    position: absolute;
+    bottom: 2px;
+    left: 36%;
+    width: 28%;
+    text-align: center;
+    font-size: 10px;
+    color: var(--amber);
+    border: 1px dashed var(--amber);
+    padding: 3px 0;
+    background: rgba(35, 22, 8, 0.7);
+  }
+
+  /* Fullscreen overlays: Menu, Intro, Game Over, Victory */
+  .screen-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6% 8%;
+    background: rgba(3, 5, 7, 0.82);
+  }
+
+  #menuScreen {
+    background: linear-gradient(90deg, rgba(2, 4, 6, 0.94) 0%, rgba(2, 4, 6, 0.72) 55%, rgba(2, 4, 6, 0.38) 100%);
+    align-items: flex-start;
+  }
+
+  .title-tag {
+    font-size: clamp(11px, 1.1vw, 14px);
+    color: var(--amber);
+    letter-spacing: 4px;
+    margin-bottom: 10px;
+  }
+
+  .game-title {
+    font-size: clamp(38px, 6vw, 76px);
+    font-weight: bold;
+    letter-spacing: 8px;
+    color: #edf4f7;
+    margin: 0;
+    text-shadow: 0 0 24px rgba(126, 242, 166, 0.2);
+  }
+
+  .game-sub {
+    max-width: 520px;
+    font-size: clamp(12px, 1.15vw, 15px);
+    line-height: 1.6;
+    color: #93a7b5;
+    margin: 14px 0 28px;
+  }
+
+  .menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: clamp(230px, 26vw, 320px);
+  }
+
+  .btn {
+    background: rgba(12, 19, 24, 0.88);
+    border: 1px solid #334857;
+    color: #dce7ed;
+    font-family: inherit;
+    font-size: clamp(13px, 1.2vw, 16px);
+    letter-spacing: 2px;
+    padding: 12px 16px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--phosphor);
+    color: var(--phosphor);
+    transform: translateX(6px);
+    background: rgba(18, 34, 30, 0.92);
+  }
+
+  .btn.danger:hover:not(:disabled) {
+    border-color: var(--danger);
+    color: #ff9c9c;
+    background: rgba(45, 14, 14, 0.92);
+  }
+
+  .btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .night-select-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+
+  .night-chip {
+    padding: 7px 11px;
+    font-size: 12px;
+    background: rgba(10, 16, 21, 0.9);
+    border: 1px solid #2d3e4a;
+    color: #8da2b0;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .night-chip:hover { border-color: var(--amber); color: var(--amber); }
+  .night-chip.active { border-color: var(--phosphor); color: var(--phosphor); background: rgba(18, 40, 32, 0.9); }
+
+  .briefing-box {
+    margin-top: 22px;
+    max-width: 560px;
+    padding: 12px 16px;
+    border-left: 3px solid var(--amber);
+    background: rgba(8, 12, 16, 0.78);
+    font-size: clamp(11px, 1vw, 13px);
+    color: #9cb0bd;
+    line-height: 1.55;
+  }
+
+  .center-screen {
+    align-items: center;
+    text-align: center;
+  }
+
+  .big-status {
+    font-size: clamp(28px, 4.4vw, 56px);
+    letter-spacing: 6px;
+    margin-bottom: 12px;
+  }
+
+  .status-sub {
+    font-size: clamp(13px, 1.3vw, 18px);
+    color: #9cb0bd;
+    max-width: 560px;
+    line-height: 1.6;
+    margin-bottom: 28px;
+  }
+
+  .action-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+  <!-- Gameplay HUD -->
+  <div id="hud">
+    <div id="hintText">
+      [A/S] LEFT DOOR/LIGHT &nbsp;|&nbsp; [L/K] RIGHT DOOR/LIGHT &nbsp;|&nbsp; [SPACE] CAMERAS
+    </div>
+    <div class="hud-top-right">
+      <div id="clockDisplay">12:00 AM</div>
+      <div id="nightDisplay">NIGHT 1</div>
+    </div>
+    <div class="hud-bottom-left">
+      <div id="powerText">RESERVE: 100%</div>
+      <div id="usageRow">
+        <span>LOAD:</span>
+        <div class="usage-bar" id="bar1"></div>
+        <div class="usage-bar" id="bar2"></div>
+        <div class="usage-bar" id="bar3"></div>
+        <div class="usage-bar" id="bar4"></div>
+      </div>
+    </div>
+    <button id="monitorToggle">▲ MONITOR / CAMERAS ▲</button>
+  </div>
+
+  <!-- Camera Monitor UI -->
+  <div id="camUI">
+    <div class="cam-rec">
+      <div class="rec-dot"></div>
+      <span id="camLabel">CAM 01 // REACTOR CORE (OFFLINE)</span>
+    </div>
+
+    <div class="cam-map-box">
+      <div class="cam-map-title">VOSTOK-9 // SCHEMATIC</div>
+      <div class="cam-grid">
+        <!-- Map connecting lines -->
+        <div class="cam-line" style="left:48%; top:18%; width:4%; height:62%;"></div>
+        <div class="cam-line" style="left:20%; top:24%; width:60%; height:2px;"></div>
+        <div class="cam-line" style="left:16%; top:24%; width:2px; height:52%;"></div>
+        <div class="cam-line" style="left:82%; top:24%; width:2px; height:52%;"></div>
+
+        <button class="cam-btn selected" data-cam="0" style="left:34%; top:2%;">CAM 01<br>REACTOR</button>
+        <button class="cam-btn" data-cam="1" style="left:2%; top:22%;">CAM 02<br>CRYO</button>
+        <button class="cam-btn" data-cam="2" style="right:2%; top:22%;">CAM 03<br>BIO-LAB</button>
+        <button class="cam-btn" data-cam="3" style="left:34%; top:42%;">CAM 06<br>SUB-VENT</button>
+        <button class="cam-btn" data-cam="4" style="left:2%; top:64%;">CAM 04<br>W. HALL</button>
+        <button class="cam-btn" data-cam="5" style="right:2%; top:64%;">CAM 05<br>E. HALL</button>
+
+        <div class="cam-you">SECURITY BUNKER</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Menu -->
+  <div id="menuScreen" class="screen-overlay">
+    <div class="title-tag">Syntax and Shenanigans Presents</div>
+    <h1 class="game-title">VOSTOK-9</h1>
+    <p class="game-sub">
+      Main reactor is dead. You are sealed inside the command bunker on failing emergency cells.
+      Track <strong>OBJECT-09</strong> through the dark cameras, listen for footsteps or distorted radio laughs,
+      and seal the blast doors before it reaches your console.
+    </p>
+
+    <div class="menu-buttons">
+      <button id="btnStartNight" class="btn">▶ START SHIFT (NIGHT 1)</button>
+      <div class="night-select-row" id="nightSelector">
+        <button class="night-chip active" data-night="1">NIGHT 1</button>
+        <button class="night-chip" data-night="2">NIGHT 2</button>
+        <button class="night-chip" data-night="3">NIGHT 3</button>
+        <button class="night-chip" data-night="4" id="night4Chip" style="display:none;">NIGHT 4 (OVERDRIVE)</button>
+      </div>
+      <button id="btnToggleAudio" class="btn">🔊 AUDIO: ENABLED</button>
+    </div>
+
+    <div class="briefing-box">
+      <strong>SURVIVAL PROTOCOL:</strong><br>
+      • <strong>One Entity:</strong> OBJECT-09 moves rapidly between sectors and can teleport across wings (watch for static or listen for its distorted laugh).<br>
+      • <strong>Doors & Lights:</strong> Use <em>LIGHT</em> to check the dark doorway thresholds. Only close a <em>DOOR</em> when it is outside to conserve reserve power.
+    </div>
+  </div>
+
+  <!-- Night Intro Overlay -->
+  <div id="introScreen" class="screen-overlay center-screen" style="display:none;">
+    <div class="big-status" id="introTitle" style="color:#e7f0f5;">NIGHT 1</div>
+    <div class="status-sub" id="introSub">12:00 AM // RESERVE CELLS AT 100%</div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameOverScreen" class="screen-overlay center-screen" style="display:none;">
+    <div class="big-status" style="color:var(--danger);">SIGNAL LOST</div>
+    <div class="status-sub" id="deathReason">OBJECT-09 breached the bunker.</div>
+    <div class="action-row">
+      <button id="btnRetry" class="btn danger">↻ RETRY NIGHT</button>
+      <button id="btnGoMenu1" class="btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Victory Overlay -->
+  <div id="victoryScreen" class="screen-overlay center-screen" style="display:none;">
+    <div class="big-status" id="victoryTitle" style="color:var(--phosphor);">06:00 AM</div>
+    <div class="status-sub" id="victorySub">You survived the shift.</div>
+    <div class="action-row">
+      <button id="btnNextNight" class="btn">▶ NEXT NIGHT</button>
+      <button id="btnGoMenu2" class="btn">MAIN MENU</button>
+    </div>
+  </div>
+
+  <div class="crt-overlay"></div>
+</div>
+
+<script>
+(() => {
+  // =========================================================
+  // CANVAS & DOM REFERENCES
+  // =========================================================
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const W = 1280, H = 720;
+
+  const hud = document.getElementById("hud");
+  const camUI = document.getElementById("camUI");
+  const menuScreen = document.getElementById("menuScreen");
+  const introScreen = document.getElementById("introScreen");
+  const gameOverScreen = document.getElementById("gameOverScreen");
+  const victoryScreen = document.getElementById("victoryScreen");
+
+  const clockDisplay = document.getElementById("clockDisplay");
+  const nightDisplay = document.getElementById("nightDisplay");
+  const powerText = document.getElementById("powerText");
+  const monitorToggle = document.getElementById("monitorToggle");
+  const camLabel = document.getElementById("camLabel");
+
+  const bars = [
+    document.getElementById("bar1"),
+    document.getElementById("bar2"),
+    document.getElementById("bar3"),
+    document.getElementById("bar4")
+  ];
+
+  const camButtons = Array.from(document.querySelectorAll(".cam-btn"));
+  const nightChips = Array.from(document.querySelectorAll(".night-chip"));
+
+  // =========================================================
+  // PERSISTENCE
+  // =========================================================
+  let maxUnlockedNight = 1;
+  try {
+    const saved = parseInt(localStorage.getItem("vostok9_max_night") || "1", 10);
+    if (!isNaN(saved) && saved >= 1) maxUnlockedNight = Math.min(4, saved);
+  } catch (e) {}
+
+  function saveProgress(nightNum) {
+    maxUnlockedNight = Math.max(maxUnlockedNight, Math.min(4, nightNum));
+    try {
+      localStorage.setItem("vostok9_max_night", String(maxUnlockedNight));
+    } catch (e) {}
+    if (maxUnlockedNight >= 4) {
+      document.getElementById("night4Chip").style.display = "inline-block";
+    }
+  }
+  if (maxUnlockedNight >= 4) {
+    document.getElementById("night4Chip").style.display = "inline-block";
+  }
+
+  // =========================================================
+  // WEB AUDIO ENGINE (NO EXTERNAL FILES NEEDED)
+  // =========================================================
+  let audioCtx = null;
+  let audioEnabled = true;
+  let ambientGain = null;
+  let ambientNodes = [];
+
+  function initAudio() {
+    if (!audioEnabled) return;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function startAmbientHum() {
+    if (!audioEnabled || !audioCtx || ambientNodes.length > 0) return;
+    ambientGain = audioCtx.createGain();
+    ambientGain.gain.value = 0.08;
+    ambientGain.connect(audioCtx.destination);
+
+    // Low generator drone
+    const osc1 = audioCtx.createOscillator();
+    osc1.type = "sawtooth";
+    osc1.frequency.value = 48;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 120;
+    osc1.connect(filter);
+    filter.connect(ambientGain);
+    osc1.start();
+
+    // Cold wind noise
+    const bufSize = audioCtx.sampleRate * 2;
+    const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+
+    const windFilter = audioCtx.createBiquadFilter();
+    windFilter.type = "bandpass";
+    windFilter.frequency.value = 340;
+    windFilter.Q.value = 1.8;
+
+    const windGain = audioCtx.createGain();
+    windGain.gain.value = 0.28;
+
+    noise.connect(windFilter);
+    windFilter.connect(windGain);
+    windGain.connect(ambientGain);
+    noise.start();
+
+    ambientNodes.push(osc1, noise);
+  }
+
+  function stopAmbientHum() {
+    ambientNodes.forEach(n => {
+      try { n.stop(); } catch (e) {}
+    });
+    ambientNodes = [];
+  }
+
+  function playTone(freq, dur, type = "sine", vol = 0.15, pan = 0, slideTo = null) {
+    if (!audioEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo !== null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+    }
+
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    if (audioCtx.createStereoPanner) {
+      const panner = audioCtx.createStereoPanner();
+      panner.pan.value = Math.max(-1, Math.min(1, pan));
+      osc.connect(gain);
+      gain.connect(panner);
+      panner.connect(audioCtx.destination);
+    } else {
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+    }
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  function playNoiseBurst(dur, vol = 0.14, hpFreq = 400, lpFreq = 4000, pan = 0) {
+    if (!audioEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const len = Math.floor(audioCtx.sampleRate * dur);
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+
+    const hp = audioCtx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = hpFreq;
+
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = lpFreq;
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    src.connect(hp);
+    hp.connect(lp);
+    lp.connect(gain);
+
+    if (audioCtx.createStereoPanner) {
+      const p = audioCtx.createStereoPanner();
+      p.pan.value = pan;
+      gain.connect(p);
+      p.connect(audioCtx.destination);
+    } else {
+      gain.connect(audioCtx.destination);
+    }
+    src.start(now);
+  }
+
+  const SFX = {
+    doorSlam(side) {
+      const pan = side === "L" ? -0.7 : 0.7;
+      playTone(110, 0.22, "triangle", 0.28, pan, 34);
+      playNoiseBurst(0.18, 0.22, 80, 700, pan);
+    },
+    lightClick(side, on) {
+      const pan = side === "L" ? -0.75 : 0.75;
+      playTone(on ? 520 : 380, 0.05, "square", 0.08, pan);
+    },
+    camFlip(up) {
+      playNoiseBurst(0.12, 0.14, 900, 6000);
+      playTone(up ? 420 : 300, 0.09, "sine", 0.1, 0, up ? 760 : 180);
+    },
+    camSwitch() {
+      playNoiseBurst(0.08, 0.16, 1200, 7500);
+      playTone(980, 0.04, "square", 0.07);
+    },
+    footstep(pan) {
+      playTone(82 + Math.random() * 16, 0.16, "sine", 0.25, pan, 32);
+      playNoiseBurst(0.11, 0.14, 60, 420, pan);
+    },
+    fredbearLaugh(pan) {
+      // Distorted deep multi-syllable laugh / radio warble
+      if (!audioEnabled || !audioCtx) return;
+      [0, 0.14, 0.29, 0.44].forEach((offset, idx) => {
+        setTimeout(() => {
+          playTone(145 - idx * 14, 0.11, "sawtooth", 0.15, pan, 90);
+          playNoiseBurst(0.09, 0.11, 300, 1400, pan);
+        }, offset * 1000);
+      });
+    },
+    breathing(pan) {
+      playNoiseBurst(0.45, 0.12, 180, 900, pan);
+    },
+    doorBang(side) {
+      const pan = side === "L" ? -0.85 : 0.85;
+      playTone(95, 0.35, "sawtooth", 0.38, pan, 28);
+      playNoiseBurst(0.28, 0.35, 70, 1200, pan);
+    },
+    sting(side) {
+      const pan = side === "L" ? -0.6 : 0.6;
+      playTone(580, 0.32, "sawtooth", 0.18, pan, 220);
+      playTone(615, 0.32, "square", 0.12, pan, 235);
+    },
+    powerOut() {
+      playTone(220, 1.2, "sawtooth", 0.2, 0, 32);
+      playNoiseBurst(0.4, 0.2, 200, 1500);
+    },
+    jumpscare() {
+      playNoiseBurst(1.1, 0.55, 150, 8000);
+      playTone(290, 1.0, "sawtooth", 0.4, -0.3, 710);
+      playTone(307, 1.0, "square", 0.35, 0.3, 140);
+      playTone(120, 1.0, "sawtooth", 0.4, 0, 58);
+    },
+    victoryChime() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.45, "sine", 0.18), i * 240);
+      });
+    }
+  };
+
+  // =========================================================
+  // FACILITY & NIGHT CONFIG
+  // =========================================================
+  const CAMERAS = [
+    { id: 0, code: "CAM 01", name: "REACTOR CORE (OFFLINE)", pan: 0 },
+    { id: 1, code: "CAM 02", name: "CRYO-ARCHIVE (WEST)", pan: -0.55 },
+    { id: 2, code: "CAM 03", name: "BIO-LAB (EAST)", pan: 0.55 },
+    { id: 3, code: "CAM 06", name: "SUB-VENTILATION HUB", pan: 0 },
+    { id: 4, code: "CAM 04", name: "WEST CORRIDOR", pan: -0.85 },
+    { id: 5, code: "CAM 05", name: "EAST CORRIDOR", pan: 0.85 }
+  ];
+
+  const NIGHT_CONFIGS = {
+    1: {
+      label: "NIGHT 1 ",
+      duration: 72, // seconds for 12AM -> 6AM
+      moveMin: 5.5,
+      moveMax: 8.2,
+      teleportChance: 0.18,
+      doorWait: 5.2,
+      baseDrain: 0.34,
+      extraDrain: 0.42
+    },
+    2: {
+      label: "NIGHT 2 ",
+      duration: 78,
+      moveMin: 3.8,
+      moveMax: 6.0,
+      teleportChance: 0.42,
+      doorWait: 4.1,
+      baseDrain: 0.38,
+      extraDrain: 0.45
+    },
+    3: {
+      label: "NIGHT 3 ",
+      duration: 84,
+      moveMin: 2.7,
+      moveMax: 4.5,
+      teleportChance: 0.58,
+      doorWait: 3.2,
+      baseDrain: 0.40,
+      extraDrain: 0.48
+    },
+    4: {
+      label: "NIGHT 4 ",
+      duration: 90,
+      moveMin: 1.9,
+      moveMax: 3.4,
+      teleportChance: 0.68,
+      doorWait: 2.5,
+      baseDrain: 0.42,
+      extraDrain: 0.50
+    }
+  };
+
+  // =========================================================
+  // GAME STATE
+  // =========================================================
+  let state = "MENU"; // MENU, INTRO, PLAYING, POWER_OUT, JUMPSCARE, GAMEOVER, VICTORY
+  let selectedNight = 1;
+  let currentNight = 1;
+
+  let elapsedTime = 0;
+  let power = 100;
+  let monitorUp = false;
+  let monitorAnim = 0; // 0 = down, 1 = up
+  let activeCam = 0;
+  let camStaticBurst = 0;
+
+  let leftDoorClosed = false;
+  let rightDoorClosed = false;
+  let leftDoorAnim = 0; // 0 = open, 1 = closed
+  let rightDoorAnim = 0;
+  let leftLightOn = false;
+  let rightLightOn = false;
+  let leftSpottedOnce = false;
+  let rightSpottedOnce = false;
+
+  let panX = 0;
+  let targetPanX = 0;
+  let screenShake = 0;
+  let globalTime = 0;
+
+  // Entity ("OBJECT-09") state
+  // Locations: 0,1,2,3,4,5 (cameras), 'DOOR_L', 'DOOR_R'
+  const entity = {
+    loc: 0,
+    moveTimer: 6,
+    doorAttackTimer: 0,
+    breathTimer: 0,
+    blockedHoldTimer: 0,
+    glitchSeed: 0
+  };
+
+  let powerOutTimer = 0;
+  let jumpscareTimer = 0;
+  let jumpscareSide = "C";
+
+  // Interactive world hitboxes (pre-pan coordinates in 1280x720 world)
+  // World spans x from -80 to 1360 so panning feels natural
+  const BUTTONS = {
+    leftDoor:  { x: 186, y: 270, w: 66, h: 66, label: "DOOR" },
+    leftLight: { x: 186, y: 354, w: 66, h: 66, label: "LIGHT" },
+    rightDoor: { x: 1028, y: 270, w: 66, h: 66, label: "DOOR" },
+    rightLight:{ x: 1028, y: 354, w: 66, h: 66, label: "LIGHT" }
+  };
+
+  // =========================================================
+  // MENU & UI HANDLERS
+  // =========================================================
+  function selectNightChip(n) {
+    selectedNight = n;
+    nightChips.forEach(c => {
+      c.classList.toggle("active", parseInt(c.dataset.night, 10) === n);
+    });
+    document.getElementById("btnStartNight").textContent = `▶ START SHIFT (NIGHT ${n})`;
+  }
+
+  nightChips.forEach(chip => {
+    chip.addEventListener("click", () => {
+      initAudio();
+      selectNightChip(parseInt(chip.dataset.night, 10));
+    });
+  });
+
+  document.getElementById("btnStartNight").addEventListener("click", () => {
+    initAudio();
+    startNight(selectedNight);
+  });
+
+  document.getElementById("btnToggleAudio").addEventListener("click", () => {
+    audioEnabled = !audioEnabled;
+    document.getElementById("btnToggleAudio").textContent =
+      audioEnabled ? "🔊 AUDIO: ENABLED" : "🔇 AUDIO: MUTED";
+    if (!audioEnabled) {
+      stopAmbientHum();
+    } else {
+      initAudio();
+      if (state === "PLAYING") startAmbientHum();
+    }
+  });
+
+  document.getElementById("btnRetry").addEventListener("click", () => {
+    initAudio();
+    startNight(currentNight);
+  });
+
+  document.getElementById("btnNextNight").addEventListener("click", () => {
+    initAudio();
+    const next = Math.min(4, currentNight + 1);
+    selectNightChip(next);
+    startNight(next);
+  });
+
+  function returnToMenu() {
+    state = "MENU";
+    stopAmbientHum();
+    hud.style.display = "none";
+    camUI.style.display = "none";
+    introScreen.style.display = "none";
+    gameOverScreen.style.display = "none";
+    victoryScreen.style.display = "none";
+    menuScreen.style.display = "flex";
+  }
+
+  document.getElementById("btnGoMenu1").addEventListener("click", returnToMenu);
+  document.getElementById("btnGoMenu2").addEventListener("click", returnToMenu);
+
+  monitorToggle.addEventListener("click", () => {
+    if (state !== "PLAYING") return;
+    toggleMonitor();
+  });
+
+  camButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (state !== "PLAYING" || !monitorUp) return;
+      switchCamera(parseInt(btn.dataset.cam, 10));
+    });
+  });
+
+  // =========================================================
+  // NIGHT LIFECYCLE
+  // =========================================================
+  function startNight(nightNum) {
+    currentNight = nightNum;
+    const cfg = NIGHT_CONFIGS[nightNum] || NIGHT_CONFIGS[1];
+
+    menuScreen.style.display = "none";
+    gameOverScreen.style.display = "none";
+    victoryScreen.style.display = "none";
+    hud.style.display = "none";
+    camUI.style.display = "none";
+
+    // Reset gameplay vars
+    elapsedTime = 0;
+    power = 100;
+    monitorUp = false;
+    monitorAnim = 0;
+    activeCam = 0;
+    camStaticBurst = 0.4;
+
+    leftDoorClosed = false;
+    rightDoorClosed = false;
+    leftDoorAnim = 0;
+    rightDoorAnim = 0;
+    leftLightOn = false;
+    rightLightOn = false;
+    leftSpottedOnce = false;
+    rightSpottedOnce = false;
+    panX = 0;
+    targetPanX = 0;
+    screenShake = 0;
+
+    entity.loc = 0;
+    entity.moveTimer = cfg.moveMin + Math.random() * 2;
+    entity.doorAttackTimer = 0;
+    entity.breathTimer = 0;
+    entity.blockedHoldTimer = 0;
+
+    switchCamera(0, true);
+
+    // Show intro card
+    state = "INTRO";
+    document.getElementById("introTitle").textContent = `NIGHT ${nightNum}`;
+    document.getElementById("introSub").textContent = `${cfg.label} // 12:00 AM`;
+    introScreen.style.display = "flex";
+    SFX.camSwitch();
+
+    setTimeout(() => {
+      if (state !== "INTRO") return;
+      introScreen.style.display = "none";
+      hud.style.display = "block";
+      state = "PLAYING";
+      startAmbientHum();
+    }, 2000);
+  }
+
+  function toggleMonitor(forceState = null) {
+    const next = forceState !== null ? forceState : !monitorUp;
+    if (next === monitorUp) return;
+    monitorUp = next;
+    SFX.camFlip(monitorUp);
+    if (monitorUp) {
+      leftLightOn = false;
+      rightLightOn = false;
+      camStaticBurst = 0.35;
+    } else {
+      camUI.style.display = "none";
+    }
+  }
+
+  function switchCamera(idx, silent = false) {
+    activeCam = idx;
+    if (!silent) {
+      SFX.camSwitch();
+      camStaticBurst = 0.38;
+    }
+    camButtons.forEach(b => b.classList.toggle("selected", parseInt(b.dataset.cam, 10) === idx));
+    const cam = CAMERAS[idx];
+    camLabel.textContent = `${cam.code} // ${cam.name}`;
+  }
+
+  function toggleDoor(side) {
+    if (state !== "PLAYING") return;
+    if (side === "L") {
+      leftDoorClosed = !leftDoorClosed;
+      SFX.doorSlam("L");
+    } else {
+      rightDoorClosed = !rightDoorClosed;
+      SFX.doorSlam("R");
+    }
+  }
+
+  function toggleLight(side) {
+    if (state !== "PLAYING" || monitorUp) return;
+    if (side === "L") {
+      leftLightOn = !leftLightOn;
+      if (leftLightOn) rightLightOn = false;
+      SFX.lightClick("L", leftLightOn);
+      if (leftLightOn && entity.loc === "DOOR_L" && !leftSpottedOnce) {
+        leftSpottedOnce = true;
+        SFX.sting("L");
+      }
+    } else {
+      rightLightOn = !rightLightOn;
+      if (rightLightOn) leftLightOn = false;
+      SFX.lightClick("R", rightLightOn);
+      if (rightLightOn && entity.loc === "DOOR_R" && !rightSpottedOnce) {
+        rightSpottedOnce = true;
+        SFX.sting("R");
+      }
+    }
+  }
+
+  // =========================================================
+  // INPUT HANDLING (MOUSE + KEYBOARD)
+  // =========================================================
+  canvas.addEventListener("mousemove", e => {
+    const rect = canvas.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width; // 0..1
+    targetPanX = (nx - 0.5) * 140; // -70 .. +70
+  });
+
+  canvas.addEventListener("mousedown", e => {
+    initAudio();
+    if (state !== "PLAYING" || monitorUp) return;
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * W;
+    const cy = ((e.clientY - rect.top) / rect.height) * H;
+    const worldX = cx + panX;
+
+    if (hitTest(worldX, cy, BUTTONS.leftDoor)) toggleDoor("L");
+    else if (hitTest(worldX, cy, BUTTONS.leftLight)) toggleLight("L");
+    else if (hitTest(worldX, cy, BUTTONS.rightDoor)) toggleDoor("R");
+    else if (hitTest(worldX, cy, BUTTONS.rightLight)) toggleLight("R");
+  });
+
+  function hitTest(x, y, r) {
+    return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  }
+
+  window.addEventListener("keydown", e => {
+    initAudio();
+    if (state !== "PLAYING") return;
+    const k = e.key.toLowerCase();
+    if (k === " ") {
+      e.preventDefault();
+      toggleMonitor();
+    } else if (k === "a") {
+      toggleDoor("L");
+    } else if (k === "s") {
+      toggleLight("L");
+    } else if (k === "l") {
+      toggleDoor("R");
+    } else if (k === "k") {
+      toggleLight("R");
+    } else if (monitorUp && ["1","2","3","4","5","6"].includes(k)) {
+      switchCamera(parseInt(k, 10) - 1);
+    }
+  });
+
+  // =========================================================
+  // ENTITY AI ("OBJECT-09" - FREDBEAR-INSPIRED)
+  // =========================================================
+  function getEntityPan(loc) {
+    if (loc === "DOOR_L" || loc === 4) return -0.85;
+    if (loc === "DOOR_R" || loc === 5) return 0.85;
+    if (loc === 1) return -0.55;
+    if (loc === 2) return 0.55;
+    return 0;
+  }
+
+  function updateEntity(dt) {
+    const cfg = NIGHT_CONFIGS[currentNight] || NIGHT_CONFIGS[1];
+
+    // If waiting at a doorway
+    if (entity.loc === "DOOR_L" || entity.loc === "DOOR_R") {
+      const isLeft = entity.loc === "DOOR_L";
+      const doorClosed = isLeft ? leftDoorClosed : rightDoorClosed;
+
+      // Occasional heavy breathing outside the door
+      entity.breathTimer -= dt;
+      if (entity.breathTimer <= 0) {
+        SFX.breathing(isLeft ? -0.8 : 0.8);
+        entity.breathTimer = 1.8 + Math.random() * 1.4;
+      }
+
+      if (doorClosed) {
+        // Holding against the closed door -> after short delay, bangs & retreats
+        entity.blockedHoldTimer += dt;
+        if (entity.blockedHoldTimer >= 1.7) {
+          SFX.doorBang(isLeft ? "L" : "R");
+          screenShake = 14;
+          // Retreat back into facility
+          const retreatPool = [0, 1, 2, 3];
+          entity.loc = retreatPool[Math.floor(Math.random() * retreatPool.length)];
+          entity.moveTimer = cfg.moveMin + Math.random() * (cfg.moveMax - cfg.moveMin);
+          entity.doorAttackTimer = 0;
+          entity.blockedHoldTimer = 0;
+          leftSpottedOnce = false;
+          rightSpottedOnce = false;
+          if (monitorUp) camStaticBurst = 0.25;
+        }
+      } else {
+        entity.blockedHoldTimer = 0;
+        entity.doorAttackTimer -= dt;
+        if (entity.doorAttackTimer <= 0) {
+          triggerJumpscare(isLeft ? "L" : "R", "OBJECT-09 slipped through the unsealed blast door.");
+        }
+      }
+      return;
+    }
+
+    // Roaming / stalking through cameras
+    entity.moveTimer -= dt;
+    if (entity.moveTimer <= 0) {
+      entity.moveTimer = cfg.moveMin + Math.random() * (cfg.moveMax - cfg.moveMin);
+      const prevLoc = entity.loc;
+
+      // Fredbear-style wing switch / teleport chance
+      if (Math.random() < cfg.teleportChance) {
+        // Jump across facility sectors or straight to opposite corridor
+        let options;
+        if (prevLoc === 1 || prevLoc === 4) {
+          options = [2, 3, 5]; // Shift East / Vent
+        } else if (prevLoc === 2 || prevLoc === 5) {
+          options = [1, 3, 4]; // Shift West / Vent
+        } else {
+          options = [1, 2, 4, 5];
+        }
+        entity.loc = options[Math.floor(Math.random() * options.length)];
+        SFX.fredbearLaugh(getEntityPan(entity.loc));
+      } else {
+        // Normal stalk progression toward player bunker
+        if (prevLoc === 0) {
+          entity.loc = [1, 2, 3][Math.floor(Math.random() * 3)];
+        } else if (prevLoc === 3) {
+          entity.loc = Math.random() < 0.5 ? 4 : 5;
+        } else if (prevLoc === 1) {
+          entity.loc = 4;
+        } else if (prevLoc === 2) {
+          entity.loc = 5;
+        } else if (prevLoc === 4) {
+          entity.loc = "DOOR_L";
+          entity.doorAttackTimer = cfg.doorWait;
+          entity.breathTimer = 0.5;
+          leftSpottedOnce = false;
+        } else if (prevLoc === 5) {
+          entity.loc = "DOOR_R";
+          entity.doorAttackTimer = cfg.doorWait;
+          entity.breathTimer = 0.5;
+          rightSpottedOnce = false;
+        }
+        SFX.footstep(getEntityPan(entity.loc));
+      }
+
+      // If player is watching the camera that entity just entered or left, spike static!
+      if (monitorUp && (activeCam === prevLoc || activeCam === entity.loc)) {
+        camStaticBurst = 0.55;
+      }
+      entity.glitchSeed = Math.random() * 100;
+    }
+  }
+
+  // =========================================================
+  // POWER OUT, JUMPSCARE, VICTORY
+  // =========================================================
+  function triggerPowerOut() {
+    state = "POWER_OUT";
+    monitorUp = false;
+    camUI.style.display = "none";
+    hud.style.display = "none";
+    leftDoorClosed = false;
+    rightDoorClosed = false;
+    leftLightOn = false;
+    rightLightOn = false;
+    stopAmbientHum();
+    SFX.powerOut();
+    powerOutTimer = 4.0 + Math.random() * 3.0;
+  }
+
+  function triggerJumpscare(side, reason) {
+    state = "JUMPSCARE";
+    jumpscareSide = side;
+    jumpscareTimer = 1.65;
+    monitorUp = false;
+    camUI.style.display = "none";
+    hud.style.display = "none";
+    stopAmbientHum();
+    screenShake = 28;
+    SFX.jumpscare();
+    document.getElementById("deathReason").textContent = reason;
+  }
+
+  function triggerVictory() {
+    state = "VICTORY";
+    monitorUp = false;
+    camUI.style.display = "none";
+    hud.style.display = "none";
+    stopAmbientHum();
+    SFX.victoryChime();
+
+    saveProgress(currentNight + 1);
+
+    const vTitle = document.getElementById("victoryTitle");
+    const vSub = document.getElementById("victorySub");
+    const btnNext = document.getElementById("btnNextNight");
+
+    if (currentNight === 3) {
+      vTitle.textContent = "06:00 AM // RESCUE SIGNAL";
+      vSub.textContent =
+        "Dawn relay restored and evacuation beacon locked. You survived Vostok-9! Bonus NIGHT 4 (Overdrive) unlocked on the Main Menu.";
+      btnNext.style.display = "inline-block";
+      btnNext.textContent = "▶ NIGHT 4 (OVERDRIVE)";
+    } else if (currentNight >= 4) {
+      vTitle.textContent = "06:00 AM // LEGEND";
+      vSub.textContent = "You conquered Vostok-9 Nightmare Protocol!";
+      btnNext.style.display = "none";
+    } else {
+      vTitle.textContent = "06:00 AM";
+      vSub.textContent = `Night ${currentNight} complete. Reserve batteries recharging for next cycle.`;
+      btnNext.style.display = "inline-block";
+      btnNext.textContent = `▶ NIGHT ${currentNight + 1}`;
+    }
+    victoryScreen.style.display = "flex";
+  }
+
+  // =========================================================
+  // MAIN UPDATE LOOP
+  // =========================================================
+  let lastTime = performance.now();
+
+  function update(dt) {
+    globalTime += dt;
+    panX += (targetPanX - panX) * Math.min(1, dt * 8);
+    screenShake = Math.max(0, screenShake - dt * 28);
+    camStaticBurst = Math.max(0, camStaticBurst - dt * 1.4);
+
+    // Smooth door & monitor animations
+    leftDoorAnim += ((leftDoorClosed ? 1 : 0) - leftDoorAnim) * Math.min(1, dt * 14);
+    rightDoorAnim += ((rightDoorClosed ? 1 : 0) - rightDoorAnim) * Math.min(1, dt * 14);
+    monitorAnim += ((monitorUp ? 1 : 0) - monitorAnim) * Math.min(1, dt * 16);
+
+    if (monitorUp && monitorAnim > 0.85) {
+      camUI.style.display = "block";
+    }
+
+    if (state === "PLAYING") {
+      const cfg = NIGHT_CONFIGS[currentNight] || NIGHT_CONFIGS[1];
+      elapsedTime += dt;
+
+      // Clock 12 AM -> 6 AM
+      const hour = Math.min(6, Math.floor((elapsedTime / cfg.duration) * 6));
+      clockDisplay.textContent = hour === 0 ? "12:00 AM" : `0${hour}:00 AM`;
+      nightDisplay.textContent = `NIGHT ${currentNight}`;
+
+      if (elapsedTime >= cfg.duration) {
+        triggerVictory();
+        return;
+      }
+
+      // Power usage calculation
+      let usage = 1;
+      if (monitorUp) usage++;
+      if (leftDoorClosed) usage += 1.5;
+      if (rightDoorClosed) usage += 1.5;
+      if (leftLightOn || rightLightOn) usage++;
+
+      const activeBars = Math.min(4, Math.ceil(usage));
+      bars.forEach((b, i) => {
+        b.className = "usage-bar" + (i < activeBars ? ` active lvl${activeBars}` : "");
+      });
+
+      const drainPerSec = cfg.baseDrain + (usage - 1) * cfg.extraDrain;
+      power = Math.max(0, power - drainPerSec * dt);
+      powerText.textContent = `RESERVE: ${Math.ceil(power)}%`;
+      powerText.style.color = power <= 15 ? "#e84545" : "#dce9ef";
+
+      if (power <= 0) {
+        triggerPowerOut();
+        return;
+      }
+
+      updateEntity(dt);
+    } else if (state === "POWER_OUT") {
+      powerOutTimer -= dt;
+      if (powerOutTimer <= 0) {
+        triggerJumpscare("C", "Reserve cells depleted. Total blackout.");
+      }
+    } else if (state === "JUMPSCARE") {
+      jumpscareTimer -= dt;
+      screenShake = 26;
+      if (jumpscareTimer <= 0) {
+        state = "GAMEOVER";
+        gameOverScreen.style.display = "flex";
+      }
+    }
+  }
+
+  // =========================================================
+  // PROCEDURAL RENDERING
+  // =========================================================
+  function drawEntitySprite(cx, cy, scale, pose = "standing", glowingEyes = true) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    // Tall gaunt dark silhouette
+    ctx.fillStyle = "#080b0e";
+    ctx.strokeStyle = "#1d272e";
+    ctx.lineWidth = 2;
+
+    // Shoulders & torso (bulky ruined Soviet exo-suit)
+    ctx.beginPath();
+    ctx.moveTo(-42, -30);
+    ctx.lineTo(42, -30);
+    ctx.lineTo(30, 120);
+    ctx.lineTo(-30, 120);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Long twisted arms
+    const armSwing = pose === "lurk" ? 12 : 0;
+    ctx.fillStyle = "#06090b";
+    ctx.beginPath();
+    ctx.moveTo(-40, -25);
+    ctx.lineTo(-60, 75 + armSwing);
+    ctx.lineTo(-46, 130 + armSwing);
+    ctx.lineTo(-34, 120);
+    ctx.lineTo(-26, 20);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(40, -25);
+    ctx.lineTo(62, 82 - armSwing);
+    ctx.lineTo(48, 135 - armSwing);
+    ctx.lineTo(34, 120);
+    ctx.lineTo(26, 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Tilted cracked cosmonaut helmet / head
+    const tilt = pose === "tilt" ? 0.24 : 0.08;
+    ctx.save();
+    ctx.translate(0, -68);
+    ctx.rotate(tilt);
+
+    ctx.fillStyle = "#0d1318";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 29, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#2b3b45";
+    ctx.stroke();
+
+    // Shattered dark visor plate
+    ctx.fillStyle = "#030405";
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 21, 23, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Jagged respirator grille
+    ctx.strokeStyle = "#3a4952";
+    ctx.lineWidth = 1.5;
+    for (let x = -10; x <= 10; x += 5) {
+      ctx.beginPath();
+      ctx.moveTo(x, 12);
+      ctx.lineTo(x, 22);
+      ctx.stroke();
+    }
+
+    // Glowing pinprick Nightmare-style eyes
+    if (glowingEyes) {
+      ctx.fillStyle = "#ffe6a3";
+      ctx.shadowColor = "#ff9d3b";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(-8, -4, 3.2, 0, Math.PI * 2);
+      ctx.arc(8, -4, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-8, -4, 1.3, 0, Math.PI * 2);
+      ctx.arc(8, -4, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function renderOffice() {
+    ctx.save();
+    const shakeX = (Math.random() - 0.5) * screenShake;
+    const shakeY = (Math.random() - 0.5) * screenShake;
+    ctx.translate(-panX + shakeX, shakeY);
+
+    // Base dark office walls
+    ctx.fillStyle = "#090d11";
+    ctx.fillRect(-100, 0, W + 200, H);
+
+    // Subtle emergency red pulse on ceiling
+    const pulse = 0.08 + 0.06 * Math.sin(globalTime * 3.2);
+    const ceilGrad = ctx.createRadialGradient(640, 60, 20, 640, 120, 520);
+    ceilGrad.addColorStop(0, `rgba(210, 35, 35, ${pulse})`);
+    ceilGrad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = ceilGrad;
+    ctx.fillRect(-100, 0, W + 200, 460);
+
+    // Back wall paneling & Soviet frost grime
+    ctx.strokeStyle = "#162028";
+    ctx.lineWidth = 3;
+    for (let x = 220; x <= 1060; x += 140) {
+      ctx.strokeRect(x, 60, 140, 360);
+    }
+
+    // Center window / frost-covered diagnostic board
+    ctx.fillStyle = "#0e151b";
+    ctx.fillRect(420, 110, 440, 220);
+    ctx.strokeStyle = "#243440";
+    ctx.strokeRect(420, 110, 440, 220);
+
+    // Red status display on back wall
+    ctx.fillStyle = "#1b0909";
+    ctx.fillRect(460, 140, 360, 70);
+    ctx.fillStyle = Math.sin(globalTime * 5) > 0 ? "#d43b3b" : "#611717";
+    ctx.font = "bold 20px Courier New";
+    ctx.textAlign = "center";
+    ctx.fillText("REACTOR OFFLINE // AUX CELLS ONLY", 640, 182);
+
+    // Poster: "VOSTOK-9 SAFETY"
+    ctx.fillStyle = "#141d24";
+    ctx.fillRect(480, 235, 110, 80);
+    ctx.fillStyle = "#486070";
+    ctx.font = "11px Courier New";
+    ctx.fillText("STATION 09", 535, 265);
+    ctx.fillText("LOCK DOORS", 535, 285);
+
+    // --- LEFT & RIGHT DOORWAYS ---
+    drawDoorway("L", 50, 85, 125, 510, leftDoorAnim, leftLightOn, entity.loc === "DOOR_L");
+    drawDoorway("R", 1105, 85, 125, 510, rightDoorAnim, rightLightOn, entity.loc === "DOOR_R");
+
+    // --- DOOR / LIGHT BUTTON PANELS ---
+    drawControlButton(BUTTONS.leftDoor, leftDoorClosed, "#e84545", "#2bb863");
+    drawControlButton(BUTTONS.leftLight, leftLightOn, "#f2d16b", "#5c6d78");
+    drawControlButton(BUTTONS.rightDoor, rightDoorClosed, "#e84545", "#2bb863");
+    drawControlButton(BUTTONS.rightLight, rightLightOn, "#f2d16b", "#5c6d78");
+
+    // --- FOREGROUND SECURITY DESK ---
+    ctx.fillStyle = "#11171c";
+    ctx.beginPath();
+    ctx.moveTo(260, 480);
+    ctx.lineTo(1020, 480);
+    ctx.lineTo(1110, 720);
+    ctx.lineTo(170, 720);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#26343f";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Desk monitor & mug & cassette
+    ctx.fillStyle = "#080c0f";
+    ctx.fillRect(540, 395, 200, 120);
+    ctx.strokeStyle = "#2e414d";
+    ctx.strokeRect(540, 395, 200, 120);
+    ctx.fillStyle = "#132920";
+    ctx.fillRect(554, 409, 172, 92);
+    ctx.fillStyle = "#5ee394";
+    ctx.font = "12px Courier New";
+    ctx.textAlign = "left";
+    ctx.fillText("> AUX_SYS: OK", 566, 434);
+    ctx.fillText("> TEMP: -42 C", 566, 456);
+    ctx.fillText("> CAM: STANDBY", 566, 478);
+
+    // Desk fan (classic detail!)
+    const fanX = 395, fanY = 425;
+    ctx.strokeStyle = "#2f3d47";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(fanX, fanY, 34, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(fanX, fanY);
+    ctx.rotate(globalTime * 11);
+    ctx.fillStyle = "#243038";
+    for (let i = 0; i < 3; i++) {
+      ctx.rotate((Math.PI * 2) / 3);
+      ctx.fillRect(-5, -28, 10, 26);
+    }
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawDoorway(side, x, y, w, h, closedAnim, lightOn, entityHere) {
+    // Dark hall depth
+    ctx.fillStyle = lightOn ? "#26313a" : "#020304";
+    ctx.fillRect(x, y, w, h);
+
+    if (lightOn) {
+      // Cold halogen beam
+      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      grad.addColorStop(0, "rgba(210, 232, 255, 0.35)");
+      grad.addColorStop(1, "rgba(70, 95, 115, 0.12)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, w, h);
+
+      // Floor lines inside hall
+      ctx.strokeStyle = "rgba(120, 150, 175, 0.25)";
+      ctx.beginPath();
+      ctx.moveTo(x + 15, y + h);
+      ctx.lineTo(x + 40, y + h - 130);
+      ctx.lineTo(x + w - 40, y + h - 130);
+      ctx.lineTo(x + w - 15, y + h);
+      ctx.stroke();
+
+      if (entityHere) {
+        drawEntitySprite(x + w / 2, y + 290, 1.55, "tilt", true);
+      }
+    }
+
+    // Steel blast door shutter dropping from top
+    if (closedAnim > 0.01) {
+      const doorH = h * closedAnim;
+      ctx.fillStyle = "#1d262e";
+      ctx.fillRect(x, y, w, doorH);
+
+      // Ribbed steel plates
+      ctx.strokeStyle = "#31404d";
+      ctx.lineWidth = 2;
+      for (let py = y + 30; py < y + doorH; py += 45) {
+        ctx.beginPath();
+        ctx.moveTo(x, py);
+        ctx.lineTo(x + w, py);
+        ctx.stroke();
+      }
+
+      // Hazard stripe bottom edge
+      if (doorH > 22) {
+        ctx.fillStyle = "#b87d24";
+        ctx.fillRect(x, y + doorH - 18, w, 18);
+        ctx.fillStyle = "#14181c";
+        for (let sx = x; sx < x + w; sx += 24) {
+          ctx.fillRect(sx, y + doorH - 18, 12, 18);
+        }
+      }
+    }
+
+    // Frame outline
+    ctx.strokeStyle = "#2b3842";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(x, y, w, h);
+  }
+
+  function drawControlButton(btn, active, activeColor, idleColor) {
+    ctx.fillStyle = "#10161b";
+    ctx.fillRect(btn.x - 4, btn.y - 4, btn.w + 8, btn.h + 8);
+
+    ctx.fillStyle = active ? activeColor : "#1a232b";
+    ctx.fillRect(btn.x, btn.y, btn.w, btn.h);
+
+    ctx.strokeStyle = active ? "#ffffff" : idleColor;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(btn.x, btn.y, btn.w, btn.h);
+
+    ctx.fillStyle = active ? "#0a0d10" : "#b8c7d1";
+    ctx.font = "bold 13px Courier New";
+    ctx.textAlign = "center";
+    ctx.fillText(btn.label, btn.x + btn.w / 2, btn.y + btn.h / 2 + 5);
+  }
+
+  function renderCameraFeed() {
+    if (monitorAnim <= 0.05) return;
+
+    ctx.save();
+    // Flip-up screen animation
+    const yOff = (1 - monitorAnim) * H;
+    ctx.translate(0, yOff);
+
+    ctx.fillStyle = "#040a07";
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle pan inside CCTV
+    const camPan = Math.sin(globalTime * 0.55) * 45;
+    ctx.save();
+    ctx.translate(camPan, 0);
+
+    // Draw room specific architecture
+    drawCameraRoom(activeCam);
+
+    // Draw entity if inside this camera!
+    if (entity.loc === activeCam) {
+      const poses = {
+        0: { x: 640, y: 375, s: 1.05, p: "standing" },
+        1: { x: 465, y: 385, s: 1.25, p: "lurk" },
+        2: { x: 790, y: 390, s: 1.22, p: "tilt" },
+        3: { x: 640, y: 425, s: 1.45, p: "lurk" },
+        4: { x: 620, y: 405, s: 1.65, p: "tilt" },
+        5: { x: 660, y: 405, s: 1.65, p: "standing" }
+      };
+      const cfg = poses[activeCam] || poses[0];
+      drawEntitySprite(cfg.x, cfg.y, cfg.s, cfg.p, true);
+    }
+    ctx.restore();
+
+    // Night-vision phosphor tint
+    ctx.fillStyle = "rgba(38, 120, 68, 0.14)";
+    ctx.fillRect(0, 0, W, H);
+
+    // CCTV Grain & Static Burst
+    const grainCount = camStaticBurst > 0.05 ? 420 : 95;
+    for (let i = 0; i < grainCount; i++) {
+      const gx = Math.random() * W;
+      const gy = Math.random() * H;
+      const gw = Math.random() * (camStaticBurst > 0.05 ? 160 : 40);
+      ctx.fillStyle = `rgba(180, 255, 205, ${0.06 + camStaticBurst * 0.35})`;
+      ctx.fillRect(gx, gy, gw, 2);
+    }
+
+    // Thick border frame
+    ctx.strokeStyle = "#2d523d";
+    ctx.lineWidth = 14;
+    ctx.strokeRect(7, 7, W - 14, H - 14);
+
+    ctx.restore();
+  }
+
+  function drawCameraRoom(camId) {
+    ctx.strokeStyle = "#274736";
+    ctx.lineWidth = 2;
+
+    if (camId === 0) {
+      // CAM 01: Reactor Core
+      ctx.fillStyle = "#08140e";
+      ctx.fillRect(-100, 0, W + 200, H);
+      ctx.fillStyle = "#0d1f16";
+      ctx.fillRect(490, 60, 300, 520);
+      ctx.strokeRect(490, 60, 300, 520);
+      // Dead cooling rods
+      for (let rx = 530; rx <= 750; rx += 55) {
+        ctx.fillStyle = "#142e21";
+        ctx.fillRect(rx, 90, 22, 460);
+      }
+      // Faint residual glow
+      const g = ctx.createRadialGradient(640, 320, 20, 640, 320, 220);
+      g.addColorStop(0, "rgba(70, 210, 140, 0.14)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(340, 80, 600, 480);
+    } else if (camId === 1) {
+      // CAM 02: Cryo-Archive
+      ctx.fillStyle = "#07120e";
+      ctx.fillRect(-100, 0, W + 200, H);
+      for (let px = 220; px <= 940; px += 180) {
+        ctx.fillStyle = "#0d2218";
+        ctx.fillRect(px, 130, 105, 360);
+        ctx.strokeRect(px, 130, 105, 360);
+        // Frost glass
+        ctx.fillStyle = "rgba(120, 220, 190, 0.08)";
+        ctx.fillRect(px + 14, 155, 77, 210);
+      }
+    } else if (camId === 2) {
+      // CAM 03: Bio-Lab
+      ctx.fillStyle = "#08120c";
+      ctx.fillRect(-100, 0, W + 200, H);
+      // Lab benches
+      ctx.fillStyle = "#0e2017";
+      ctx.fillRect(180, 410, 420, 40);
+      ctx.fillRect(680, 410, 420, 40);
+      ctx.strokeRect(180, 410, 420, 40);
+      // Specimen jars
+      for (let jx = 240; jx <= 500; jx += 75) {
+        ctx.strokeRect(jx, 330, 40, 75);
+      }
+      // Doorway in back
+      ctx.fillStyle = "#030805";
+      ctx.fillRect(720, 140, 160, 270);
+      ctx.strokeRect(720, 140, 160, 270);
+    } else if (camId === 3) {
+      // CAM 06: Sub-Ventilation Hub
+      ctx.fillStyle = "#050c08";
+      ctx.fillRect(-100, 0, W + 200, H);
+      ctx.beginPath();
+      ctx.arc(640, 340, 240, 0, Math.PI * 2);
+      ctx.stroke();
+      // Giant stopped fan blades
+      ctx.fillStyle = "#0e1f16";
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.translate(640, 340);
+        ctx.rotate((i * Math.PI) / 2 + 0.3);
+        ctx.fillRect(-25, -220, 50, 210);
+        ctx.restore();
+      }
+    } else {
+      // CAM 04 / 05: West & East Corridors
+      ctx.fillStyle = "#06100b";
+      ctx.fillRect(-100, 0, W + 200, H);
+      // Perspective hallway lines
+      ctx.beginPath();
+      ctx.moveTo(150, 60); ctx.lineTo(480, 220);
+      ctx.moveTo(1130, 60); ctx.lineTo(800, 220);
+      ctx.moveTo(150, 680); ctx.lineTo(480, 500);
+      ctx.moveTo(1130, 680); ctx.lineTo(800, 500);
+      ctx.stroke();
+      ctx.strokeRect(480, 220, 320, 280);
+      // Pipes along ceiling
+      ctx.fillStyle = "#0e2218";
+      ctx.fillRect(200, 110, 880, 24);
+    }
+  }
+
+  function renderPowerOut() {
+    ctx.fillStyle = "#010203";
+    ctx.fillRect(0, 0, W, H);
+
+    // Occasional flickering glowing eyes in the dark left doorway
+    if (Math.sin(globalTime * 15) > 0.15) {
+      drawEntitySprite(210, 370, 1.35, "tilt", true);
+    }
+  }
+
+  function renderJumpscare() {
+    ctx.fillStyle = Math.sin(globalTime * 60) > 0 ? "#1f0404" : "#030304";
+    ctx.fillRect(0, 0, W, H);
+
+    const sx = (Math.random() - 0.5) * 48;
+    const sy = (Math.random() - 0.5) * 48;
+    const lunge = 3.8 + Math.sin(globalTime * 40) * 0.45;
+    const xBase = jumpscareSide === "L" ? 560 : jumpscareSide === "R" ? 720 : 640;
+
+    drawEntitySprite(xBase + sx, 590 + sy, lunge, "tilt", true);
+  }
+
+  function renderMenuBackdrop() {
+    ctx.fillStyle = "#030608";
+    ctx.fillRect(0, 0, W, H);
+
+    // Flickering silhouette of OBJECT-09 on the right side of main menu
+    const flicker = Math.random() > 0.08 ? 1 : 0.25;
+    ctx.save();
+    ctx.globalAlpha = flicker;
+    drawEntitySprite(960, 440, 2.2, Math.random() > 0.85 ? "tilt" : "standing", true);
+    ctx.restore();
+
+    // Cold drifting snow/static particles
+    ctx.fillStyle = "rgba(180, 220, 235, 0.14)";
+    for (let i = 0; i < 65; i++) {
+      const px = ((i * 97 + globalTime * 60) % W);
+      const py = ((i * 53 + globalTime * 25) % H);
+      ctx.fillRect(px, py, 3, 3);
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+
+    if (state === "MENU") {
+      renderMenuBackdrop();
+    } else if (state === "POWER_OUT") {
+      renderPowerOut();
+    } else if (state === "JUMPSCARE" || state === "GAMEOVER") {
+      renderJumpscare();
+    } else {
+      renderOffice();
+      renderCameraFeed();
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.1, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

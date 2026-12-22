@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Path Finder</title>
+<meta name="claude:search" content="Path Finder is a very hard timed puzzle game with 80 levels from LKG to Grade 6. Place, rotate and lift path tiles to connect the start to the finish through rocks, fixed tiles, landmarks, limited tiles and limited moves. Story journey across India based on the soul of India. Similar to pipe and road puzzle games.">
+<style>
+:root{--bg:#121417;--card:#1c2026;--line:#2e3540;--tx:#eaecef;--mut:#95a0b0;--saf:#e87a2e;--grn:#38a169;--navy:#4f6d8a;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;min-height:100vh}
+.flag{height:6px;background:linear-gradient(90deg,#e87a2e 33%,#eaecef 33% 66%,#38a169 66%)}
+main{max-width:780px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;text-align:center}
+h1{font-size:2.4rem;letter-spacing:3px;color:var(--saf);font-weight:800}h2{font-size:1.35rem;margin:6px 0}
+.tag{color:var(--mut);letter-spacing:2px;text-transform:uppercase;font-size:.8rem;margin-bottom:16px}
+.chakra{font-size:2.2rem;font-weight:700;color:var(--tx);letter-spacing:.5px;margin-bottom:6px}.big{font-size:2.8rem}
+.story{line-height:1.65;color:#cfd5de;margin:12px auto 16px;max-width:580px;font-style:normal}
+.pl{color:var(--mut)}
+button{font-family:inherit;color:var(--tx);cursor:pointer}
+.b{background:#272d36;border:1px solid var(--line);border-radius:8px;padding:10px 18px;font-size:.95rem;margin:4px;font-weight:600}
+.b:hover{border-color:var(--mut)}
+.b.pri{background:var(--saf);border-color:var(--saf);color:#121417;font-weight:700}
+.b.pri:hover{background:#f08c45}
+.b.sm{float:left;padding:6px 12px;font-size:.85rem}
+.b.on{outline:2px solid var(--saf)}
+.grid8{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:14px}
+.chap{background:#16191e;border:1px solid var(--line);border-radius:10px;padding:14px 8px;text-align:center}
+.chap:hover:not(:disabled){border-color:var(--saf)}.chap:disabled{opacity:.4;cursor:not-allowed}
+.chap b{display:block;color:var(--saf)}.chap span{display:block;font-size:.8rem;color:var(--mut);margin-top:3px}
+.lv{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.lvb{background:#16191e;border:1px solid var(--line);border-radius:10px;padding:10px 0}
+.lvb:disabled{opacity:.4}.lvb small{display:block;color:#48bb78;margin-top:2px}
+.hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:.95rem;font-weight:600}
+#tm{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.15rem;color:#48bb78}#tm.low{color:#f56565}
+.info{font-size:.88rem;color:var(--mut);text-align:center;margin:8px 0;line-height:1.5}
+.board{display:grid;gap:3px;justify-content:center;margin:10px auto;user-select:none;contain:layout style}
+.cell{width:var(--cs);height:var(--cs);background:#252b34;border-radius:5px;position:relative;display:grid;place-items:center;font-size:calc(var(--cs)*.55);cursor:pointer;overflow:hidden}
+.cell.void{background:transparent;cursor:default}.cell.st{background:#3b2d1c;cursor:default}
+.cell.rock{background:#3a3f47;cursor:not-allowed}
+.cell.on{box-shadow:inset 0 0 0 2px #48bb78,0 0 6px #48bb7855}
+.cell svg{position:absolute;inset:0;width:100%;height:100%}
+.cell u{position:absolute;right:1px;bottom:0;font-size:calc(var(--cs)*.3);text-decoration:none}
+.cp{position:absolute;font-style:normal;font-size:calc(var(--cs)*.5);background:#121417dd;border:2px solid var(--saf);border-radius:50%;width:70%;height:70%;display:grid;place-items:center}
+.cp.got{border-color:#48bb78}
+.tools{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tr{display:flex;align-items:center;gap:6px;background:#16191e;border:2px solid var(--line);border-radius:10px;padding:4px 12px}
+.tr.on{border-color:var(--saf)}.tr svg{width:42px;height:42px}
+#ov{position:fixed;inset:0;background:#0a0c0fe0;display:none;place-items:center;padding:18px;z-index:9;overflow-y:auto}
+#ov.show{display:grid}
+.ovb{background:var(--card);border:2px solid var(--saf);border-radius:14px;padding:24px;max-width:480px;text-align:center}
+.cell.fire{background:#4f1d18;box-shadow:inset 0 0 8px #e53e3e}.cell.k-water{background:#1b4965}.cell.k-mud{background:#4a3520}
+.cell.k-narrow{background:repeating-linear-gradient(45deg,#3e3824 0 6px,#262319 6px 12px)}
+.kb{position:absolute;left:2px;top:0;font-style:normal;font-size:calc(var(--cs)*.32);z-index:2}.kb.big{position:static;font-size:calc(var(--cs)*.55)}
+.tr span{display:flex;flex-direction:column;text-align:left}.tr small{font-size:.7rem;color:var(--mut)}
+.msg{color:#f6ad55;min-height:1.3em;font-weight:700}
+</style>
+</head>
+<body>
+<div class="flag"></div>
+<main id="view"></main>
+<div id="ov"></div>
+<script>
+//GEN-START
+const DR=[-1,0,1,0],DC=[0,1,0,-1];
+function mb(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const int=(r,n)=>Math.floor(r()*n);
+function shuf(a,r){for(let i=a.length-1;i>0;i--){const j=int(r,i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+const open=t=>t.ty==='C'?[t.rot,(t.rot+1)%4]:(t.rot%2?[0,2]:[1,3]);
+const dirTo=(a,b)=>{const dr=b[0]-a[0],dc=b[1]-a[1];return dr<0?0:dc>0?1:dr>0?2:3};
+
+function genPath(n,r0,r1,target,rng){
+  const cm=1+int(rng,n),path=[],seen=new Set();
+  const add=(r,c)=>{path.push([r,c]);seen.add(r*32+c)};
+  for(let c=1;c<=cm;c++)add(r0,c);
+  const st=r1>r0?1:-1;
+  if(r1!==r0)for(let r=r0+st;r!==r1+st;r+=st)add(r,cm);
+  for(let c=cm+1;c<=n;c++)add(r1,c);
+  for(let k=0,lim=n*n*40;k<lim&&path.length<target;k++){
+    const i=int(rng,path.length-1),p=path[i],q=path[i+1],s=rng()<.5?1:-1;
+    const dr=q[0]-p[0],dc=q[1]-p[1],pr=dc?s:0,pc=dr?s:0;
+    const ar=p[0]+pr,ac=p[1]+pc,br=q[0]+pr,bc=q[1]+pc;
+    if(ar<0||ar>=n||ac<1||ac>n||br<0||br>=n||bc<1||bc>n)continue;
+    const ka=ar*32+ac,kb=br*32+bc;
+    if(seen.has(ka)||seen.has(kb))continue;
+    path.splice(i+1,0,[ar,ac],[br,bc]);seen.add(ka);seen.add(kb);
+  }
+  return path;
+}
+
+function search(L,P,cap,rng){
+  const n=L.n,g=L.g,tC=L.need.C,tS=L.need.S,tB=L.need.B,lkT=L.lkN,cpT=L.cpc.length;
+  const key=P.map(p=>p[0]*32+p[1]).join(',');
+  const seen=new Uint8Array(32*(n+2)),path=[];
+  let steps=0,alt=null,hit=false;
+  const dirs=[0,1,2,3];
+  function dfs(r,c,from,uC,uS,uW,lk,cp){
+    if(alt||hit)return;
+    if(++steps>cap){hit=true;return}
+    const x=g[r][c],idx=r*32+c;
+    if(x.k==='rock'||x.k==='fire'||seen[idx])return;
+    const cn=cp+(x.cp!==null?1:0);
+    seen[idx]=1;path.push([r,c]);
+    const order=dirs.filter(d=>d!==from);shuf(order,rng);
+    for(let i=0;i<order.length;i++){
+      const out=order[i];
+      let nC=uC,nS=uS,nW=uW,nl=lk;
+      if(x.tile){const o=open(x.tile);if(!o.includes(from)||(o[0]===from?o[1]:o[0])!==out)continue;nl++}
+      else if(out===(from+2)%4){nS++;if(nS>tS)continue;if(x.k==='water'){nW++;if(nW>tB)continue}}
+      else{if(x.k==='narrow'||x.k==='water')continue;nC++;if(nC>tC)continue}
+      if(r===L.r1&&c===n&&out===1){
+        if(cn===cpT&&nC===tC&&nS===tS&&path.map(p=>p[0]*32+p[1]).join(',')!==key)alt=path.map(p=>p.slice());
+        continue;
+      }
+      const nr=r+DR[out],nc=c+DC[out];
+      if(nr<0||nr>=n||nc<1||nc>n)continue;
+      if(Math.abs(nr-L.r1)+Math.abs(nc-n)+1>(tC-nC)+(tS-nS)+(lkT-nl))continue;
+      dfs(nr,nc,(out+2)%4,nC,nS,nW,nl,cn);
+      if(alt||hit)break;
+    }
+    seen[idx]=0;path.pop();
+  }
+  dfs(L.r0,1,3,0,0,0,0,0);
+  return{alt,done:!hit};
+}
+
+function makeLevel(idx){
+  const j=idx%10,d=idx/79,rng=mb(7000+idx*131);
+  const n=4+Math.round(d*6),r0=int(rng,n),r1=int(rng,n);
+  const m=Math.abs(r0-r1)+n-1,target=Math.max(m+1,Math.round((0.2+0.24*d)*n*n));
+  const path=genPath(n,r0,r1,target,rng);
+  const g=Array.from({length:n},(_,r)=>Array.from({length:n+2},(_,c)=>({t:c===0?(r===r0?'s':'v'):c===n+1?(r===r1?'f':'v'):'c',k:null,tile:null,cp:null})));
+  const spec=path.map((p,i)=>{const a=i?dirTo(p,path[i-1]):3,b=i<path.length-1?dirTo(p,path[i+1]):1;
+    return (a+2)%4===b?{ty:'S',rot:a%2?0:1}:{ty:'C',rot:b===(a+1)%4?a:b}});
+  const order=shuf([...path.keys()],rng);
+  const cpN=j<3?0:j<6?1:j<9?2:3,lkN=Math.min(Math.floor(d*6)+(j>=5?1:0),Math.floor(path.length/3));
+  const cpI=order.slice(0,cpN),lkI=order.slice(cpN,cpN+lkN),rest=order.slice(cpN+lkN),used=new Set();
+  const take=(cnt,ok)=>{const o=[];for(const i of rest){if(o.length>=cnt)break;if(!used.has(i)&&ok(i)){o.push(i);used.add(i)}}return o};
+  const cell=i=>g[path[i][0]][path[i][1]];
+  if(idx>=25)take(Math.min(1+Math.floor((idx-25)/14),4),i=>spec[i].ty==='S').forEach(i=>{cell(i).k='water';spec[i].ty='B'});
+  if(idx>=8)take(Math.min(1+Math.floor((idx-8)/12),5),i=>spec[i].ty==='S').forEach(i=>{cell(i).k='narrow'});
+  if(idx>=15)take(Math.min(1+Math.floor((idx-15)/16),4),()=>true).forEach(i=>{cell(i).k='mud'});
+  let S=0,C=0,B=0,min=0;const sol=[];
+  spec.forEach((s,i)=>{const[r,c]=path[i];
+    if(lkI.includes(i))g[r][c].tile={...s,lk:true};
+    else{s.ty==='S'?S++:s.ty==='B'?B++:C++;min+=1+(s.ty==='C'?s.rot:s.rot%2)+(g[r][c].k==='mud'?1:0);sol.push({r,c,...s})}});
+  cpI.forEach((i,k)=>{cell(i).cp=k});
+  const L={n,r0,r1,g,path,tray:{S,C,B},need:{C,S:S+B,B},lkN:lkI.length,min,sol,cpc:cpI.map(i=>path[i])};
+  const onP=new Set(path.map(p=>p[0]*32+p[1])),kinds=idx>=35?['rock','rock','fire']:['rock'];
+  const cap=n>=9?18000:40000;
+  for(let it=0;it<240;it++){
+    const res=search(L,path,cap,rng);
+    if(res.alt){
+      const q=res.alt.filter(([r,c])=>!onP.has(r*32+c)&&g[r][c].k===null);
+      if(!q.length)break;
+      const[r,c]=q[int(rng,q.length)],i=res.alt.findIndex(p=>p[0]===r&&p[1]===c);
+      const a=res.alt[i-1]||[r,0],b=res.alt[i+1]||[r,n+1],turn=a[0]!==b[0]&&a[1]!==b[1],opts=[...kinds];
+      if(turn){if(idx>=8)opts.push('narrow');if(idx>=25)opts.push('water')}
+      g[r][c].k=opts[int(rng,opts.length)];
+    }else if(res.done)break;
+    else{const free=[];for(let r=0;r<n;r++)for(let c=1;c<=n;c++)if(!onP.has(r*32+c)&&g[r][c].k===null)free.push([r,c]);
+      shuf(free,rng).slice(0,3).forEach(([r,c])=>g[r][c].k='rock')}
+  }
+  const slack=Math.max(.05,.35-.3*d);
+  L.limit=Math.ceil(min*(1+slack))+1;
+  L.time=Math.round(12+min*(3.4-2*d));
+  return L;
+}
+
+function walk(L){
+  const vis=[];let r=L.r0,c=1,from=3;
+  for(let k=0;k<300;k++){
+    const x=L.g[r][c];if(!x.tile)break;
+    const o=open(x.tile);if(!o.includes(from))break;
+    vis.push([r,c]);
+    const out=o[0]===from?o[1]:o[0],nr=r+DR[out],nc=c+DC[out];
+    if(nr===L.r1&&nc===L.n+1&&out===1)return{vis,done:true};
+    if(nr<0||nr>=L.n||nc<1||nc>L.n)break;
+    r=nr;c=nc;from=(out+2)%4;
+  }
+  return{vis,done:false};
+}
+function won(L){
+  const w=walk(L);if(!w.done)return false;
+  return L.cpc.every(p=>w.vis.some(v=>v[0]===p[0]&&v[1]===p[1]));
+}
+//GEN-END
+
+const CH=[
+['LKG','Snow-capped serenity','Kashmir','🏔️',['🍁','🛶','🏔️'],['Chinar','Shikara','Himalaya'],'Snow hides the first spark of India’s soul.','The first spark wakes: wonder at the beauty of the land.'],
+['UKG','Golden Fields','Punjab','🌾',['🌾','🛕','🥁'],['Sarson fields','Golden Temple','Bhangra'],'Golden mustard fields sway in Punjab. Where the langar feeds everyone, the second spark waits.','The second spark wakes: seva, serving others without asking anything back.'],
+['Grade 1','Stones That Speak','Delhi and Agra','🏛️',['🏛️','🕌','🏯'],['India Gate','Taj Mahal','Red Fort'],'Old stones remember kings, poets and freedom songs. Light the way from India Gate to the Taj.','The third spark wakes: memory, and pride in a shared past.'],
+['Grade 2','The River of Faith','Varanasi','🪔',['🪔','🛕','🌊'],['Ganga Aarti','Ghat temple','Ganga'],'The Ganga carries a thousand evening lamps. Follow the ghats of the oldest living city.','The fourth spark wakes: faith, and the peace of letting go.'],
+['Grade 3','The colourful desert','Rajasthan','🐪',['🐪','🏰','💃'],['Camel','Hawa Mahal','Ghoomar'],'Sand, forts and bright turbans. Rajasthan’s paths twist like its folk songs.','The fifth spark wakes: courage, colour and joy.'],
+['Grade 4','Voice of the Tiger','Bengal','🎶',['🌉','🍵','🎶'],['Howrah Bridge','Tea gardens','The National Anthem'],'Rain, rivers and poetry. Bengal’s bridges and tea hills hide the sixth spark.','The sixth spark wakes: words and music that unite hearts.'],
+['Grade 5','Backwaters and Bronze','Kerala and Tamil Nadu','🌴',['🌴','🛕','🎭'],['Backwaters','Meenakshi Temple','Kathakali'],'Green canals, tall temple towers and dancers in painted faces. The south keeps the seventh spark.','The seventh spark wakes: art handed from teacher to child.'],
+['Grade 6','Junction of the seas','Kanyakumari','🧘',['🧘','🌊','🇮🇳'],['Vivekananda Rock','Three Seas','Tiranga'],'At India’s southern tip three seas meet. Join all seven sparks into one flame.','The flame is whole: unity in diversity is the soul of India. Jai Hind!']
+];
+const INTRO='Path Finder is a puzzle game that takes you across different regions of India—from Kashmir and Punjab to Varanasi, Rajasthan, Bengal, Kerala, Tamil Nadu, and Kanyakumari. Place differently shaped blocks and face obstacles under limited amount of turns and time.';
+
+let P={done:Array(80).fill(false),w:0,l:0};
+try{const s=JSON.parse(localStorage.getItem('pathfinder-save'));if(s&&Array.isArray(s.done)&&s.done.length===80)P={done:s.done,w:s.w||0,l:s.l||0}}catch(e){}
+const save=()=>{try{localStorage.setItem('pathfinder-save',JSON.stringify(P))}catch(e){}};
+const unlocked=i=>i%10===0||P.done[i-1];
+const $=s=>document.querySelector(s),V=$('#view'),OV=$('#ov');
+const CACHE=new Map();
+let G=null,T=null,tmEl=null;
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const closeOv=()=>OV.classList.remove('show');
+const ov=h=>{OV.innerHTML=`<div class="ovb">${h}</div>`;OV.classList.add('show')};
+
+function cloneLevel(idx){
+  let base=CACHE.get(idx);
+  if(!base){base=makeLevel(idx);CACHE.set(idx,base)}
+  return {
+    n:base.n,r0:base.r0,r1:base.r1,
+    g:base.g.map(row=>row.map(x=>({t:x.t,k:x.k,cp:x.cp,tile:x.tile?{...x.tile}:null}))),
+    tray:{...base.tray},need:{...base.need},lkN:base.lkN,min:base.min,
+    cpc:base.cpc.map(p=>p.slice()),limit:base.limit,time:base.time
+  };
+}
+
+function title(){closeOv();clearInterval(T);G=null;tmEl=null;
+  V.innerHTML=`<div class="card"><div class="chakra">A unit of Syntax and Shenanigans</div><h1>PATH FINDER</h1><div class="tag">The Soul of India</div><p class="story">${INTRO}</p>
+  <p class="info"><strong>How the block building system works:</strong> Pick a <strong>Straight</strong>, <strong>Corner</strong>, or <strong>Bridge</strong> block from the tray and tap an open square to place it. Tap a placed block to <strong>rotate</strong> it 90°, or switch to <strong>Lift</strong> (right-click on desktop) to pick it back up. Build a continuous path from start to finish through every landmark while respecting rocks, fire traps, water (Bridge only), mud (2 moves), and narrow passes (no Corners). Any valid route wins—spare blocks do not need to be used.</p>
+  <button class="b pri" data-do="chapters">Begin the Journey</button></div>`}
+function chapters(){closeOv();clearInterval(T);G=null;tmEl=null;
+  V.innerHTML=`<div class="card"><button class="b sm" data-do="title">‹ Title</button><h2>The Journey</h2><p class="pl"></p><div class="grid8">`+
+  CH.map((c,g)=>`<button class="chap" data-ch="${g}" ${unlocked(g*10)?'':'disabled'}><div class="big">${c[3]}</div><b>${c[0]}</b>${c[1]}<span>${c[2]}</span></button>`).join('')+`</div></div>`}
+function levels(g){closeOv();clearInterval(T);G=null;tmEl=null;const c=CH[g];
+  V.innerHTML=`<div class="card"><button class="b sm" data-do="chapters">‹ Chapters</button><div class="big">${c[3]}</div><h2>${c[0]}: ${c[1]}</h2><p class="pl">${c[2]}</p><p class="story">${c[6]}</p><div class="lv">`+
+  Array.from({length:10},(_,j)=>{const i=g*10+j,u=unlocked(i);return `<button class="lvb" ${u?`data-lv="${i}"`:'disabled'}><b>${j+1}</b><small>${u?(P.done[i]?'✓':'·'):'🔒'}</small></button>`}).join('')+`</div></div>`}
+
+const EM={rock:'🪨',fire:'🔥',water:'🌊',mud:'🟫',narrow:'🚧'};
+const LG={rock:'🪨 rock: blocked',fire:'🔥 fire: building here loses the level',water:'🌊 water: Bridge only',mud:'🟫 mud: placing costs 2 moves',narrow:'🚧 narrow: straight or bridge only'};
+const NAME={S:'Straight',C:'Corner',B:'Bridge'};
+const PATHS={S:'M0 50H100',B:'M0 50H100',C:'M50 0V50H100'};
+function tileSVG(t){const lk=t.lk,B=t.ty==='B',a=lk?'#7f8fb5':B?'#8a5a2b':'#d98a2b',b=lk?'#c3cde6':B?'#c99a5b':'#ffd27a',p=PATHS[t.ty];
+  return `<svg viewBox="0 0 100 100" style="transform:rotate(${(t.ty==='C'?t.rot:t.rot%2)*90}deg)"><path d="${p}" stroke="${a}" stroke-width="40" fill="none" stroke-linejoin="round"/><path d="${p}" stroke="${b}" stroke-width="16" fill="none" stroke-linejoin="round"/>${B?`<path d="${p}" stroke="#4a2c0f" stroke-width="42" stroke-dasharray="3 10" fill="none"/>`:''}</svg>`+(lk?'<u>🔒</u>':'')}
+function play(idx){closeOv();clearInterval(T);
+  const L=cloneLevel(idx);
+  G=Object.assign(L,{idx,moves:0,tool:'b',sel:['S','C','B'].find(k=>L.tray[k]>0),over:false,t0:performance.now(),left:L.time,msg:''});
+  view();T=setInterval(tick,250)}
+function view(){
+  const cs=Math.max(30,Math.min(58,Math.floor((Math.min(innerWidth,760)-36)/(G.n+2))));
+  const w=walk(G),on=new Set(w.vis.map(p=>p[0]*32+p[1])),ch=CH[G.idx/10|0],ks=new Set();
+  let b='';
+  for(let r=0;r<G.n;r++)for(let c=0;c<G.n+2;c++){
+    const x=G.g[r][c],k=r*32+c,isOn=on.has(k);let cl='cell'+(isOn?' on':''),h='';
+    if(x.k)ks.add(x.k);
+    if(x.t==='v')cl+=' void';
+    else if(x.t==='s'){cl+=' st';h='🪔'}
+    else if(x.t==='f'){cl+=' st';h='🇮🇳'}
+    else if(x.k==='rock'){cl+=' rock';h=EM.rock}
+    else{
+      if(x.k==='fire'){cl+=' fire';h=`<b class="kb big">${EM.fire}</b>`}else if(x.k){cl+=' k-'+x.k;h=`<b class="kb">${EM[x.k]}</b>`}
+      if(x.tile)h+=tileSVG(x.tile);
+      if(x.cp!==null)h+=`<i class="cp${isOn?' got':''}">${ch[4][x.cp]}</i>`;
+    }
+    b+=`<div class="${cl}" data-r="${r}" data-c="${c}">${h}</div>`;
+  }
+  const land=G.cpc.length?'Visit: '+G.cpc.map((_,k)=>ch[4][k]+' '+ch[5][k]).join(' • '):'No landmarks on this level';
+  const leg=[...ks].map(k=>LG[k]).concat(G.lkN?['🔒 fixed tile']:[]).join(' • ');
+  V.innerHTML=`<div class="hud"><span>${ch[0]} • Level ${G.idx%10+1}</span><span id="tm">${fmt(G.left)}</span><span>Moves ${G.moves}/${G.limit}</span></div>
+  <div class="info">${land}</div>
+  <div class="board" style="grid-template-columns:repeat(${G.n+2},${cs}px);--cs:${cs}px">${b}</div>
+  <div class="tools">`+['S','C','B'].filter(k=>k!=='B'||G.need.B>0).map(k=>`<button class="tr ${G.sel===k&&G.tool==='b'?'on':''}" data-sel="${k}">${tileSVG({ty:k,rot:0})}<span><b>×${G.tray[k]}</b><small>${NAME[k]}</small></span></button>`).join('')+
+  `<button class="b ${G.tool==='l'?'on':''}" data-tool="${G.tool==='l'?'b':'l'}">✋ Lift</button><button class="b" data-lv-back="1">☰ Levels</button></div>
+  <div class="info msg">${G.msg||''}</div>
+  <div class="info">Connect start to finish through all landmarks. Spare tiles do not have to be used. ${leg}</div>`;
+  tmEl=$('#tm');
+}
+function tick(){if(!G||G.over)return;
+  G.left=Math.max(0,G.time-(performance.now()-G.t0)/1000);
+  if(tmEl){const txt=fmt(G.left);if(tmEl.textContent!==txt)tmEl.textContent=txt;const low=G.left<10;if(tmEl.classList.contains('low')!==low)tmEl.classList.toggle('low',low)}
+  if(G.left<=0)end(false,'The clock ran out before the path was finished.')}
+function act(r,c,tool){
+  const x=G.g[r][c];if(x.t!=='c')return;
+  const no=m=>{G.msg=m;view()};
+  if(x.k==='rock')return no('Rocks cannot be built on.');
+  let cost=1;
+  if(tool==='l'){if(!x.tile||x.tile.lk)return;G.tray[x.tile.ty]++;x.tile=null}
+  else if(x.tile){if(x.tile.lk)return no('Fixed tiles cannot be turned.');x.tile.rot=(x.tile.rot+1)%4}
+  else{
+    if(!G.tray[G.sel])return no('No '+NAME[G.sel]+' tiles left.');
+    if(x.k==='fire'){G.tray[G.sel]--;x.tile={ty:G.sel,rot:0};G.moves++;view();return end(false,'You built on a fire trap!')}
+    if(x.k==='water'&&G.sel!=='B')return no('Water needs a Bridge tile.');
+    if(x.k==='narrow'&&G.sel==='C')return no('A narrow pass takes straight tiles only.');
+    if(x.k==='mud')cost=2;
+    G.tray[G.sel]--;x.tile={ty:G.sel,rot:0};
+  }
+  G.msg='';G.moves+=cost;view();
+  if(won(G))end(true);
+  else if(G.moves>=G.limit)end(false,'You ran out of moves!');
+}
+function end(win,msg){
+  if(G.over)return;G.over=true;clearInterval(T);const idx=G.idx,ch=CH[idx/10|0];let h;
+  if(win){
+    P.done[idx]=true;P.w++;save();
+    h=`<h2>LEVEL WON!</h2><p>${G.moves}/${G.limit} moves • ${fmt(G.left)} left</p><p class="info"></p>`+
+      (idx%10===9?`<p class="story">${ch[7]}</p>`:'')+
+      (idx<79?`<button class="b pri" data-do="next">Next Level ▶</button>`:'')+`<button class="b" data-do="reset">Replay</button><button class="b" data-lv-back="1">Levels</button>`;
+  }else{P.l++;save();
+    h=`<h2 style="color:#f56565">LEVEL LOST!</h2><p class="story">${msg}</p><p class="info"></p><button class="b pri" data-do="reset">Try Again</button><button class="b" data-lv-back="1">Levels</button>`}
+  setTimeout(()=>ov(h),win?300:150);
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-r],[data-do],[data-sel],[data-tool],[data-lv],[data-ch],[data-lv-back]');if(!t)return;const d=t.dataset;
+  if(d.r!==undefined){if(G&&!G.over)act(+d.r,+d.c,G.tool)}
+  else if(d.sel){G.sel=d.sel;G.tool='b';view()}
+  else if(d.tool){G.tool=d.tool;view()}
+  else if(d.ch!==undefined)levels(+d.ch)
+  else if(d.lv!==undefined)play(+d.lv)
+  else if(d.lvBack!==undefined)levels(G.idx/10|0)
+  else if(d.do==='reset')play(G.idx)
+  else if(d.do==='next')play(G.idx+1)
+  else if(d.do==='chapters')chapters()
+  else if(d.do==='title')title()
+});
+document.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-r]');if(c&&G&&!G.over){e.preventDefault();act(+c.dataset.r,+c.dataset.c,'l')}});
+title();
+</script>
+</body>
+</html>

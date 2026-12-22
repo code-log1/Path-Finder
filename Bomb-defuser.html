@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>WIRE OR DIE</title>
+<meta name="claude:search" content="Wire or Die is a bomb defusal puzzle game. Read the manual, find the first rule that applies and cut the right wire before the timer ends. Main menu, three difficulties, sixty generated manuals, plain striped and braided wires, twenty levels per game, win and loss record and score. Similar to Keep Talking and Nobody Explodes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg-dark:#090b10;--panel-bg:#11151f;--panel-border:#232a3b;--accent-red:#ff2a4b;--accent-amber:#ffaa00;--accent-green:#00e676;--accent-cyan:#00e5ff;--text-main:#f0f4fc;--text-muted:#8b95ad;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+body{background-color:var(--bg-dark);background-image:radial-gradient(circle at 20% 20%,rgba(255,42,75,.08) 0%,transparent 45%),radial-gradient(circle at 80% 80%,rgba(0,229,255,.06) 0%,transparent 45%),linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);background-size:100% 100%,100% 100%,32px 32px,32px 32px;color:var(--text-main);font-family:'Inter',sans-serif;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@keyframes shake{0%,100%{transform:translate(0,0)}10%{transform:translate(-12px,-8px) rotate(-1deg)}20%{transform:translate(12px,6px) rotate(1deg)}30%{transform:translate(-10px,8px)}40%{transform:translate(10px,-6px)}50%{transform:translate(-8px,-4px)}60%{transform:translate(8px,4px)}80%{transform:translate(5px,-3px)}}
+body.exploded{animation:shake .65s cubic-bezier(.36,.07,.19,.97) both;background-color:#24070c}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;background:rgba(17,21,31,.9);border-bottom:1px solid var(--panel-border);backdrop-filter:blur(10px);z-index:10;flex-wrap:wrap;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.hazard-badge{background:repeating-linear-gradient(-45deg,#ffaa00,#ffaa00 8px,#11151f 8px,#11151f 16px);width:38px;height:38px;border-radius:8px;display:grid;place-items:center;border:1px solid #ffaa00;box-shadow:0 0 15px rgba(255,170,0,.3)}
+.hazard-badge span{background:#11151f;color:#ffaa00;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:18px;padding:1px 5px;border-radius:4px}
+h1{font-family:'Chakra Petch',sans-serif;font-size:1.45rem;letter-spacing:1.5px;text-transform:uppercase;background:linear-gradient(90deg,#fff,#a5b4fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{font-size:.78rem;color:var(--text-muted);letter-spacing:.5px}
+.controls-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hud{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:#0b0e14;border:1px solid var(--panel-border);border-radius:8px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:.78rem;font-weight:700;color:var(--text-muted)}
+.chip b{color:var(--accent-cyan)}
+.btn-action{background:linear-gradient(135deg,#ff2a4b,#c81432);color:#fff;border:none;padding:9px 18px;border-radius:8px;font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:.9rem;letter-spacing:.8px;cursor:pointer;text-transform:uppercase;box-shadow:0 4px 15px rgba(255,42,75,.35);transition:transform .15s,box-shadow .15s}
+.btn-action:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(255,42,75,.5)}
+.btn-ghost{background:#232a3b;box-shadow:none}
+main{flex:1;display:grid;grid-template-columns:1.15fr 1fr;gap:20px;padding:20px 28px;max-width:1220px;width:100%;margin:0 auto}
+@media(max-width:860px){main{grid-template-columns:1fr;padding:14px}}
+.panel{background:var(--panel-bg);border:1px solid var(--panel-border);border-radius:16px;padding:20px;display:flex;flex-direction:column;box-shadow:0 12px 35px rgba(0,0,0,.45);position:relative;overflow:hidden}
+.panel-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--panel-border)}
+.panel-title{font-family:'Chakra Petch',sans-serif;font-size:1.05rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#dbe4ff;display:flex;align-items:center;gap:8px}
+.bomb-casing{background:linear-gradient(180deg,#181d2a,#0f131c);border:2px solid #2e374d;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:16px;flex:1;box-shadow:inset 0 2px 12px rgba(0,0,0,.7)}
+.bomb-top-modules{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+.timer-module{background:#06080c;border:2px solid #2b3347;border-radius:10px;padding:12px 16px;text-align:center;box-shadow:inset 0 0 20px rgba(0,0,0,.9)}
+.module-label{font-size:.68rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);margin-bottom:4px;font-family:'JetBrains Mono',monospace}
+.timer-display{font-family:'JetBrains Mono',monospace;font-size:2.7rem;font-weight:800;color:var(--accent-red);text-shadow:0 0 18px rgba(255,42,75,.75);letter-spacing:2px;line-height:1.1}
+.timer-display.warning{color:var(--accent-amber);text-shadow:0 0 18px rgba(255,170,0,.75)}
+.timer-display.critical{color:#ff1744;animation:pulse-danger .45s infinite alternate}
+.timer-display.defused{color:var(--accent-green);text-shadow:0 0 20px rgba(0,230,118,.8);animation:none}
+@keyframes pulse-danger{from{transform:scale(1)}to{transform:scale(1.04);text-shadow:0 0 28px #ff1744}}
+.serial-module{background:#0d1017;border:2px solid #2b3347;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.serial-tag{background:#e2e8f0;color:#0f172a;font-family:'JetBrains Mono',monospace;font-weight:800;font-size:1.15rem;padding:5px 12px;border-radius:4px;letter-spacing:2px;border:1px dashed #64748b}
+.serial-parity{margin-top:6px;font-size:.72rem;font-family:'JetBrains Mono',monospace;color:var(--accent-cyan);font-weight:700}
+.wire-chamber{flex:1;background:#080a0f;border:2px solid #242c3d;border-radius:12px;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px;min-height:280px}
+.chamber-hint{text-align:center;font-size:.75rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace;letter-spacing:.5px}
+#wire-svg{width:100%;height:240px;overflow:visible}
+.wire-group{cursor:pointer}
+.wire-group:hover .wire-main{filter:brightness(1.25) drop-shadow(0 0 8px rgba(255,255,255,.45));stroke-width:11}
+.wire-group.cut{cursor:default;pointer-events:none}
+.wire-badge{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:800;fill:#fff}
+.wire-kind{font-family:'JetBrains Mono',monospace;font-size:8px;font-weight:700;fill:#8b95ad}
+.rules-list{display:flex;flex-direction:column;gap:10px;flex:1;justify-content:center}
+.rule-card{background:#0c1018;border:1px solid #232b3e;border-left:4px solid var(--accent-cyan);border-radius:8px;padding:12px 14px;font-size:.92rem;line-height:1.48;color:#e2e8f0}
+.rule-step{display:block;font-family:'JetBrains Mono',monospace;font-size:.72rem;font-weight:800;color:var(--accent-cyan);text-transform:uppercase;margin-bottom:3px;letter-spacing:.8px}
+.pill{display:inline-block;padding:1px 7px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:.82rem;text-transform:uppercase}
+.modal-overlay{position:fixed;inset:0;background:rgba(5,7,12,.86);backdrop-filter:blur(8px);display:none;place-items:center;z-index:100;padding:20px;overflow-y:auto}
+.modal-overlay.show{display:grid;animation:fadeIn .2s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.modal-box{background:#121724;border:2px solid #2e3852;border-radius:18px;max-width:500px;width:100%;padding:28px;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,.85)}
+.modal-box.win{border-color:var(--accent-green);box-shadow:0 0 45px rgba(0,230,118,.25)}
+.modal-box.lose{border-color:var(--accent-red);box-shadow:0 0 45px rgba(255,42,75,.3)}
+.modal-icon{font-size:3rem;margin-bottom:8px}
+.modal-title{font-family:'Chakra Petch',sans-serif;font-size:2rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px}
+.win .modal-title{color:var(--accent-green)}.lose .modal-title{color:var(--accent-red)}
+.modal-desc{color:#cbd5e1;font-size:.95rem;line-height:1.5;margin-bottom:16px}
+.explanation-box{background:#090c12;border:1px solid #252e42;border-radius:10px;padding:12px 14px;font-size:.85rem;color:#94a3b8;margin-bottom:18px;text-align:left;line-height:1.6}
+.explanation-box strong{color:#f8fafc}
+.modal-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.diff-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 18px}
+.diff-card{background:#0b0e14;border:2px solid var(--panel-border);border-radius:12px;padding:12px 6px;color:var(--text-main);cursor:pointer;font-family:'Chakra Petch',sans-serif}
+.diff-card:hover{border-color:#3b4866}
+.diff-card.active{border-color:var(--accent-cyan);box-shadow:0 0 18px rgba(0,229,255,.25)}
+.diff-card b{display:block;font-size:1rem;text-transform:uppercase}
+.diff-card span{display:block;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--text-muted);margin-top:3px}
+.diff-card .t{font-size:1.3rem;color:var(--accent-amber);font-weight:800}
+.hidden{display:none}
+#fx-canvas{position:fixed;inset:0;pointer-events:none;z-index:90}
+.status-dot{width:9px;height:9px;border-radius:50%;background:var(--accent-red);box-shadow:0 0 8px var(--accent-red);display:inline-block;animation:blink 1s infinite}
+.status-dot.safe{background:var(--accent-green);box-shadow:0 0 8px var(--accent-green);animation:none}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+</style>
+</head>
+<body>
+<canvas id="fx-canvas"></canvas>
+
+<header>
+  <div class="brand">
+    <div class="hazard-badge"><span>!</span></div>
+    <div><h1>WIRE OR DIE</h1><div class="subtitle">READ THE MANUAL &bull; CUT A WIRE &bull; BEFORE TIME RUNS OUT</div></div>
+  </div>
+  <div class="controls-bar">
+    <div class="hud">
+      <div class="chip">LEVEL <b id="hud-level">0/20</b></div>
+      <div class="chip">SCORE <b id="hud-score">0</b></div>
+      <div class="chip">W <b id="hud-w">0</b> / L <b id="hud-l">0</b></div>
+    </div>
+    <button class="btn-action btn-ghost" id="menu-btn">&#9776; Menu</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="panel-header">
+      <div class="panel-title"><span class="status-dot" id="bomb-status-dot"></span><span>Device MK-IV // Live Circuit</span></div>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--text-muted)" id="round-counter">LEVEL 1</span>
+    </div>
+    <div class="bomb-casing">
+      <div class="bomb-top-modules">
+        <div class="timer-module"><div class="module-label">Detonation Countdown</div><div class="timer-display" id="timer-display">30.00</div></div>
+        <div class="serial-module"><div class="module-label">Serial Number</div><div class="serial-tag" id="serial-display">XK7-492</div><div class="serial-parity" id="serial-parity-hint">LAST DIGIT: EVEN</div></div>
+      </div>
+      <div class="wire-chamber">
+        <div class="chamber-hint">CLICK A WIRE (OR PRESS KEYS 1&ndash;6) TO SEVER CIRCUIT</div>
+        <svg id="wire-svg" viewBox="0 0 460 240" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="chamber-hint" id="wire-summary-bar">6 WIRES ARMED &bull; ONE ATTEMPT ONLY</div>
+      </div>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-header">
+      <div class="panel-title"><span>&#128214; Defusal Manual (Read Top-to-Bottom)</span></div>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--accent-amber)" id="protocol-tag">PROTOCOL</span>
+    </div>
+    <div class="rules-list" id="rules-list"></div>
+  </section>
+</main>
+
+<!-- MAIN MENU -->
+<div class="modal-overlay show" id="menu">
+  <div class="modal-box" style="max-width:560px">
+    <div class="modal-icon">&#128163;</div>
+    <div class="modal-title" style="color:var(--accent-red)">WIRE OR DIE</div>
+    <div class="modal-desc">20 levels. 60 manuals. One wire per bomb.</div>
+    <div class="diff-grid" id="diff-grid"></div>
+    <div class="modal-actions">
+      <button class="btn-action" id="start-btn">&#9654; Start Game</button>
+      <button class="btn-action btn-ghost" id="how-btn">How to Play</button>
+    </div>
+    <div class="explanation-box hidden" id="how" style="margin-top:16px">
+      Each level gives you 6 wires and a manual. Read the rules from Rule 1 down and obey the <strong>first rule that applies</strong>. Wires can be <strong>plain</strong>, <strong>striped</strong> (white dashes) or <strong>braided</strong> (dark dots), and rules can mention that type. Cut the right wire before the clock hits zero. Faster defuses and win streaks score more, and harder difficulties multiply your score. The clock also shrinks as the levels go up.
+    </div>
+    <div class="module-label" id="best-line" style="margin-top:16px"></div>
+  </div>
+</div>
+
+<!-- RESULT / FINAL MODAL -->
+<div class="modal-overlay" id="result-modal">
+  <div class="modal-box" id="modal-box">
+    <div class="modal-icon" id="modal-icon"></div>
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-desc" id="modal-desc"></div>
+    <div class="explanation-box" id="modal-explanation"></div>
+    <div class="modal-actions">
+      <button class="btn-action" id="modal-next-btn"></button>
+      <button class="btn-action btn-ghost hidden" id="modal-menu-btn">&#9776; Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== 1. WIRES ===== */
+const WIRE_TYPES = [
+  { id:'red', label:'Red', hex:'#ff2a4b' }, { id:'blue', label:'Blue', hex:'#2979ff' },
+  { id:'yellow', label:'Yellow', hex:'#ffd600' }, { id:'green', label:'Green', hex:'#00e676' },
+  { id:'white', label:'White', hex:'#f1f5f9' }, { id:'violet', label:'Violet', hex:'#b388ff' }
+];
+const COL = WIRE_TYPES.map(t => t.id);                 // colour ids
+const KINDS = ['striped', 'braided'];                  // special wire types (the third type is "plain")
+const TXT = { red:'#ff6b81', blue:'#6ea8fe', yellow:'#ffe066', green:'#69f0ae', white:'#ffffff', violet:'#d0bfff' };
+const ORD = ['1st','2nd','3rd','4th','5th','6th'];
+const $ = id => document.getElementById(id);
+
+/* ===== 2. MANUAL GENERATOR (text and logic are built from the same object, so they always match) ===== */
+const cnt = (w, c) => w.filter(x => x.id === c).length;
+const cntK = (w, k) => w.filter(x => x.kind === k).length;
+const firstOf = (w, f) => w.findIndex(f);
+const lastOf = (w, f) => { for (let i = w.length - 1; i >= 0; i--) if (f(w[i])) return i; return -1; };
+const isOdd = s => parseInt(s.slice(-1), 10) % 2 === 1;
+const strip = h => h.replace(/<[^>]+>/g, '');
+const pill = c => `<span class="pill" style="color:${TXT[c]};border:1px solid ${TXT[c]}66;background:${TXT[c]}22">${c}</span>`;
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+const int = (r, n) => Math.floor(r() * n);
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// Each maker builds one condition: its text, a test, and what it guarantees exists (col / kind) if true
+const MAKERS = [
+  r => { const c = pick(r, COL); return { text:`there are <b>no</b> ${pill(c)} wires`, test:x => cnt(x.w, c) === 0 }; },
+  r => { const c = pick(r, COL), n = 2 + int(r, 2); return { text:`there are <b>${n} or more</b> ${pill(c)} wires`, test:x => cnt(x.w, c) >= n, col:c }; },
+  r => { const c = pick(r, COL); return { text:`there is <b>exactly 1</b> ${pill(c)} wire`, test:x => cnt(x.w, c) === 1, col:c }; },
+  r => { const c = pick(r, COL), p = int(r, 6); return { text:`the <b>${ORD[p]} wire</b> is ${pill(c)}`, test:x => x.w[p].id === c, col:c }; },
+  r => { const o = r() < .5; return { text:`the <b>serial number ends in an ${o ? 'ODD' : 'EVEN'} digit</b>`, test:x => x.odd === o }; },
+  r => { const a = int(r, 3), b = 3 + int(r, 3); return { text:`the <b>${ORD[a]} and ${ORD[b]} wires</b> are the <b>same colour</b>`, test:x => x.w[a].id === x.w[b].id }; },
+  r => { const a = pick(r, COL); let b = pick(r, COL); while (b === a) b = pick(r, COL); return { text:`there are <b>more</b> ${pill(a)} wires than ${pill(b)} wires`, test:x => cnt(x.w, a) > cnt(x.w, b), col:a }; },
+  r => { const k = pick(r, KINDS), n = 1 + int(r, 3); return { text:`there are <b>${n} or more ${k}</b> wires`, test:x => cntK(x.w, k) >= n, kind:k }; },
+  r => { const k = pick(r, KINDS), p = int(r, 6); return { text:`the <b>${ORD[p]} wire</b> is <b>${k}</b>`, test:x => x.w[p].kind === k, kind:k }; },
+  r => { const k = pick(r, KINDS); return { text:`there are <b>no ${k}</b> wires`, test:x => cntK(x.w, k) === 0 }; },
+  r => { const n = 3 + int(r, 2); return { text:`there are <b>${n} or fewer different colours</b>`, test:x => new Set(x.w.map(v => v.id)).size <= n }; },
+  r => ({ text:`any <b>two neighbouring wires</b> share a colour`, test:x => x.w.some((v, i) => i < 5 && v.id === x.w[i + 1].id) }),
+  r => { const c = pick(r, COL), k = pick(r, KINDS), p = int(r, 6); return { text:`the <b>${ORD[p]} wire</b> is a <b>${k}</b> ${pill(c)} wire`, test:x => x.w[p].id === c && x.w[p].kind === k, col:c, kind:k }; },
+  r => { const k = pick(r, KINDS), c = pick(r, COL); return { text:`there is a <b>${k}</b> ${pill(c)} wire`, test:x => x.w.some(v => v.id === c && v.kind === k), col:c, kind:k }; }
+];
+
+// Builds the "cut ..." part. Uses first/last wire of a guaranteed colour or type when it can.
+function makeAction(r, cond, allowRef) {
+  if (allowRef && (cond.col || cond.kind) && r() < .5) {
+    const last = r() < .5, side = last ? 'last' : 'first', find = last ? lastOf : firstOf;
+    if (cond.col && (!cond.kind || r() < .5)) { const c = cond.col; return { text:`cut the <b>${side} ${pill(c)} wire</b>`, pick:w => find(w, v => v.id === c) }; }
+    const k = cond.kind; return { text:`cut the <b>${side} ${k} wire</b>`, pick:w => find(w, v => v.kind === k) };
+  }
+  const p = int(r, 6); return { text:`cut the <b>${ORD[p]} wire</b>`, pick:() => p };
+}
+
+const NAMES = ['ANVIL','BOLT','COBRA','DRIFT','EMBER','FLARE','GHOST','HAWK','IRON','JOLT'];
+function buildManual(i) {
+  const r = mulberry(1000 + i * 7919), used = new Set(), rules = [];
+  for (let k = 0; k < 3; k++) {                         // 3 conditional rules, each from a different maker
+    let m; do { m = int(r, MAKERS.length); } while (used.has(m)); used.add(m);
+    const cond = MAKERS[m](r); rules.push({ cond, act: makeAction(r, cond, true) });
+  }
+  const fb = makeAction(r, {}, false), lead = ['If', 'Otherwise, if', 'Otherwise, if'];
+  return {
+    code: `${NAMES[i % 10]}-${String(i + 1).padStart(2, '0')}`,
+    rules: [...rules.map((x, k) => `${lead[k]} ${x.cond.text}, ${x.act.text}.`), `Otherwise, ${fb.text}.`],
+    solve(w, serial) {
+      const ctx = { w, odd: isOdd(serial) };
+      for (let k = 0; k < 3; k++) if (rules[k].cond.test(ctx)) return { index: rules[k].act.pick(w), reason: `Rule ${k + 1} matched: ${strip(rules[k].cond.text)}.` };
+      return { index: fb.pick(w), reason: 'Rule 4 matched (fallback): none of the earlier rules applied.' };
+    }
+  };
+}
+const PROTOCOLS = Array.from({ length: 60 }, (_, i) => buildManual(i));   // 60 manuals
+
+/* ===== 3. GAME STATE ===== */
+const DIFFS = {
+  rookie:    { label:'Rookie',    base:40, mult:1 },
+  agent:     { label:'Agent',     base:30, mult:1.5 },
+  nightmare: { label:'Nightmare', base:20, mult:2 }
+};
+const TOTAL = 20;
+const S = { diffKey:'agent', level:0, wins:0, losses:0, streak:0, bestStreak:0, score:0, active:false, mode:'level',
+            wires:[], serial:'', proto:null, sol:null, dur:30, start:0, left:0, timer:null, lastProto:-1 };
+
+function getBest(k) { try { return Number(localStorage.getItem('wod-best-' + k)) || 0; } catch (e) { return 0; } }
+function setBest(k, v) { try { localStorage.setItem('wod-best-' + k, v); } catch (e) {} }
+
+function updateHud() {
+  $('hud-level').textContent = `${Math.max(S.level, 0)}/${TOTAL}`;
+  $('hud-score').textContent = S.score.toLocaleString();
+  $('hud-w').textContent = S.wins; $('hud-l').textContent = S.losses;
+}
+
+/* ===== 4. MENU ===== */
+function buildMenu() {
+  $('diff-grid').innerHTML = '';
+  Object.entries(DIFFS).forEach(([key, d]) => {
+    const b = document.createElement('button');
+    b.className = 'diff-card' + (key === S.diffKey ? ' active' : '');
+    b.innerHTML = `<b>${d.label}</b><span class="t">${d.base}s</span><span>score x${d.mult}</span>`;
+    b.onclick = () => { S.diffKey = key; buildMenu(); };
+    $('diff-grid').appendChild(b);
+  });
+  $('best-line').textContent = 'BEST SCORE (' + DIFFS[S.diffKey].label.toUpperCase() + '): ' + getBest(S.diffKey).toLocaleString();
+}
+function showMenu() {
+  clearInterval(S.timer); S.active = false;
+  $('result-modal').classList.remove('show');
+  buildMenu(); $('menu').classList.add('show');
+}
+function startGame() {
+  S.level = 0; S.wins = 0; S.losses = 0; S.streak = 0; S.bestStreak = 0; S.score = 0;
+  $('menu').classList.remove('show');
+  nextLevel();
+}
+
+/* ===== 5. DRAWING ===== */
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function renderWires() {
+  const svg = $('wire-svg'); svg.innerHTML = '';
+  S.wires.forEach((wire, idx) => {
+    const y = 26 + idx * 36, off = (idx % 2 ? -1 : 1) * (6 + idx * 2);
+    const d = `M 52 ${y} C 165 ${y + off}, 295 ${y - off}, 408 ${y}`;
+    const g = el('g', { class:'wire-group' }, svg);
+    el('path', { d, stroke:'#000', 'stroke-width':12, fill:'none', opacity:.55 }, g);
+    el('path', { d, stroke:wire.hex, 'stroke-width':8.5, 'stroke-linecap':'round', fill:'none', class:'wire-main' }, g);
+    if (wire.kind === 'striped') el('path', { d, stroke:'#fff', 'stroke-width':8.5, 'stroke-dasharray':'9 11', fill:'none', opacity:.9 }, g);
+    else if (wire.kind === 'braided') el('path', { d, stroke:'#000', 'stroke-width':8.5, 'stroke-dasharray':'2 6', fill:'none', opacity:.7 }, g);
+    else el('path', { d, stroke:'#fff', 'stroke-width':2, 'stroke-linecap':'round', fill:'none', opacity:.35 }, g);
+    [48, 412].forEach(cx => el('circle', { cx, cy:y, r:9, fill:'#1e2536', stroke:'#475569', 'stroke-width':2.5 }, g));
+    el('text', { x:18, y:y + 4, class:'wire-badge' }, g).textContent = '#' + (idx + 1);
+    el('text', { x:428, y:y + 1, class:'wire-badge', fill:wire.hex }, g).textContent = wire.label.toUpperCase();
+    el('text', { x:428, y:y + 11, class:'wire-kind' }, g).textContent = wire.kind.toUpperCase();
+    el('path', { d, stroke:'transparent', 'stroke-width':24, fill:'none' }, g);
+    g.addEventListener('click', () => cutWire(idx, g, y));
+  });
+}
+function severWire(g, y, wire) {
+  g.classList.add('cut');
+  g.querySelectorAll('path').forEach(p => p.remove());
+  el('path', { d:`M 52 ${y} Q 140 ${y - 6}, 205 ${y + 14}`, stroke:wire.hex, 'stroke-width':8.5, 'stroke-linecap':'round', fill:'none' }, g);
+  el('path', { d:`M 255 ${y + 16} Q 320 ${y - 4}, 408 ${y}`, stroke:wire.hex, 'stroke-width':8.5, 'stroke-linecap':'round', fill:'none' }, g);
+  el('circle', { cx:205, cy:y + 14, r:4, fill:'#fbbf24' }, g);
+  el('circle', { cx:255, cy:y + 16, r:4, fill:'#fbbf24' }, g);
+}
+function renderRules(p) {
+  $('protocol-tag').textContent = 'PROTOCOL ' + p.code;
+  $('rules-list').innerHTML = p.rules.map((t, i) => `<div class="rule-card"><span class="rule-step">Rule 0${i + 1}</span>${t}</div>`).join('');
+}
+
+/* ===== 6. LEVELS ===== */
+function kindPool(level) {                              // wire types unlock as levels rise
+  if (level <= 5) return ['plain'];
+  if (level <= 12) return ['plain', 'plain', 'striped'];
+  return ['plain', 'striped', 'braided'];
+}
+function nextLevel() {
+  clearInterval(S.timer);
+  document.body.classList.remove('exploded');
+  $('result-modal').classList.remove('show');
+  $('bomb-status-dot').classList.remove('safe');
+  S.level++;
+  const d = DIFFS[S.diffKey];
+  S.dur = Math.round(d.base * (1 - 0.02 * (S.level - 1)) * 10) / 10;   // clock shrinks 2% per level
+  const pool = kindPool(S.level);
+  S.wires = Array.from({ length:6 }, () => ({ ...pick(Math.random, WIRE_TYPES), kind:pick(Math.random, pool) }));
+  const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ', n = () => int(Math.random, 10), l = () => L[int(Math.random, L.length)];
+  S.serial = `${l()}${l()}${n()}-${n()}${n()}${n()}`;
+  let pi; do { pi = int(Math.random, PROTOCOLS.length); } while (pi === S.lastProto);
+  S.lastProto = pi; S.proto = PROTOCOLS[pi];
+  S.sol = S.proto.solve(S.wires, S.serial);
+
+  $('serial-display').textContent = S.serial;
+  const odd = isOdd(S.serial);
+  $('serial-parity-hint').textContent = `LAST DIGIT (${S.serial.slice(-1)}): ${odd ? 'ODD' : 'EVEN'}`;
+  $('serial-parity-hint').style.color = odd ? '#ffaa00' : '#00e5ff';
+  $('round-counter').textContent = `LEVEL ${S.level} / ${TOTAL} \u2022 ${d.label.toUpperCase()}`;
+  $('wire-summary-bar').textContent = '6 WIRES ARMED \u2022 ONE ATTEMPT ONLY';
+  renderWires(); renderRules(S.proto); updateHud();
+
+  S.active = true; S.start = performance.now();
+  $('timer-display').className = 'timer-display';
+  $('timer-display').textContent = S.dur.toFixed(2);
+  S.timer = setInterval(tick, 30);
+}
+function tick() {
+  if (!S.active) return;
+  S.left = Math.max(0, S.dur - (performance.now() - S.start) / 1000);
+  const t = $('timer-display');
+  t.textContent = S.left.toFixed(2).padStart(5, '0');
+  t.className = 'timer-display' + (S.left <= 5 ? ' critical' : S.left <= 12 ? ' warning' : '');
+  if (S.left <= 0) endLevel(false, 'TIME EXPIRED! The detonation clock hit 00.00.');
+}
+function cutWire(idx, g, y) {
+  if (!S.active) return;
+  severWire(g, y, S.wires[idx]);
+  if (idx === S.sol.index) endLevel(true, `You cut Wire #${idx + 1} (${S.wires[idx].label}) and neutralised the device!`);
+  else endLevel(false, `You cut Wire #${idx + 1} (${S.wires[idx].label}), which triggered the failsafe detonator!`);
+}
+
+/* ===== 7. RESULTS & SCORE ===== */
+function endLevel(won, msg) {
+  S.active = false; clearInterval(S.timer);
+  const d = DIFFS[S.diffKey], right = S.wires[S.sol.index];
+  let pts = 0;
+  if (won) {
+    S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); S.wins++;
+    pts = Math.round((100 + S.left * 10 + S.streak * 25) * d.mult);   // base + speed bonus + streak bonus, times difficulty
+    S.score += pts;
+    $('timer-display').className = 'timer-display defused';
+    $('bomb-status-dot').classList.add('safe');
+    $('wire-summary-bar').textContent = 'CIRCUIT NEUTRALISED';
+    particles('confetti');
+  } else {
+    S.streak = 0; S.losses++;
+    $('timer-display').textContent = '00.00';
+    $('timer-display').className = 'timer-display critical';
+    $('wire-summary-bar').textContent = 'CRITICAL FAILURE \u2022 DEVICE DETONATED';
+    document.body.classList.add('exploded');
+    particles('explosion');
+  }
+  updateHud();
+  S.mode = 'level';
+  $('modal-box').className = 'modal-box ' + (won ? 'win' : 'lose');
+  $('modal-icon').textContent = won ? '\u{1F6E1}\uFE0F' : '\u{1F4A5}';
+  $('modal-title').textContent = won ? 'BOMB DEFUSED!' : 'KABOOM!';
+  $('modal-desc').textContent = msg;
+  $('modal-explanation').innerHTML =
+    `<strong>${won ? 'Correct wire' : 'You should have cut'}:</strong> Wire #${S.sol.index + 1} (${right.label}, ${right.kind})<br>` +
+    `<strong>Why:</strong> ${S.sol.reason}<br>` +
+    (won ? `<strong>Points:</strong> +${pts.toLocaleString()} &bull; <strong>Streak:</strong> ${S.streak}<br>` : '') +
+    `<strong>Record:</strong> ${S.wins} won / ${S.losses} lost &bull; <strong>Score:</strong> ${S.score.toLocaleString()}`;
+  $('modal-next-btn').textContent = S.level < TOTAL ? '\u26A1 Next Level' : '\u{1F3C1} Final Results';
+  $('modal-menu-btn').classList.add('hidden');
+  setTimeout(() => $('result-modal').classList.add('show'), won ? 350 : 550);
+}
+function finishGame() {
+  const won = S.wins > S.losses, prev = getBest(S.diffKey), isBest = S.score > prev;
+  if (isBest) setBest(S.diffKey, S.score);
+  const rank = S.wins >= 19 ? 'Legendary Defuser' : S.wins >= 15 ? 'Master Defuser' : S.wins >= 10 ? 'Steady Hands' : S.wins >= 5 ? 'Shaky Fingers' : 'Walking Fireworks';
+  S.mode = 'final';
+  $('modal-box').className = 'modal-box ' + (won ? 'win' : 'lose');
+  $('modal-icon').textContent = won ? '\u{1F3C6}' : '\u{1F480}';
+  $('modal-title').textContent = won ? 'GAME WON!' : 'GAME LOST';
+  $('modal-desc').textContent = `Rank: ${rank}`;
+  $('modal-explanation').innerHTML =
+    `<strong>Difficulty:</strong> ${DIFFS[S.diffKey].label}<br><strong>Levels won:</strong> ${S.wins} / ${TOTAL}<br><strong>Levels lost:</strong> ${S.losses}<br>` +
+    `<strong>Best streak:</strong> ${S.bestStreak}<br><strong>Final score:</strong> ${S.score.toLocaleString()}${isBest ? ' &mdash; NEW BEST!' : ''}<br>` +
+    `<strong>Previous best:</strong> ${prev.toLocaleString()}`;
+  $('modal-next-btn').textContent = '\u26A1 Play Again';
+  $('modal-menu-btn').classList.remove('hidden');
+  $('result-modal').classList.add('show');
+}
+
+/* ===== 8. PARTICLES ===== */
+const canvas = $('fx-canvas'), ctx = canvas.getContext('2d');
+let parts = [], raf = null;
+function sizeCanvas() { canvas.width = innerWidth; canvas.height = innerHeight; }
+addEventListener('resize', sizeCanvas); sizeCanvas();
+function particles(type) {
+  const boom = type === 'explosion';
+  const cols = boom ? ['#ff2a4b','#ff9100','#ffd600','#fff','#ff5252'] : ['#00e676','#00e5ff','#ffd600','#b388ff','#fff'];
+  parts = Array.from({ length: boom ? 130 : 100 }, () => {
+    const a = Math.random() * Math.PI * 2, sp = boom ? 4 + Math.random() * 16 : 3 + Math.random() * 11;
+    return { x: boom ? innerWidth * .35 : innerWidth * Math.random(), y: boom ? innerHeight * .5 : -20,
+      vx: boom ? Math.cos(a) * sp : (Math.random() - .5) * 6, vy: boom ? Math.sin(a) * sp : 2 + Math.random() * 6,
+      size: 4 + Math.random() * 6, color: cols[int(Math.random, cols.length)], alpha: 1,
+      decay: boom ? .015 + Math.random() * .02 : .006 + Math.random() * .008, g: boom ? .25 : .12 };
+  });
+  cancelAnimationFrame(raf); drawParts();
+}
+function drawParts() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.alpha -= p.decay;
+    if (p.alpha > 0) { ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size); } });
+  parts = parts.filter(p => p.alpha > 0); ctx.globalAlpha = 1;
+  if (parts.length) raf = requestAnimationFrame(drawParts);
+}
+
+/* ===== 9. BUTTONS & KEYS ===== */
+$('start-btn').onclick = startGame;
+$('how-btn').onclick = () => $('how').classList.toggle('hidden');
+$('menu-btn').onclick = showMenu;
+$('modal-menu-btn').onclick = showMenu;
+$('modal-next-btn').onclick = () => {
+  if (S.mode === 'final') startGame();
+  else if (S.level >= TOTAL) finishGame();
+  else nextLevel();
+};
+addEventListener('keydown', e => {
+  if (S.active && /^[1-6]$/.test(e.key)) {
+    const i = +e.key - 1, g = $('wire-svg').querySelectorAll('.wire-group')[i];
+    if (g && !g.classList.contains('cut')) cutWire(i, g, 26 + i * 36);
+  } else if (e.code === 'Space' && $('result-modal').classList.contains('show')) { e.preventDefault(); $('modal-next-btn').click(); }
+});
+
+buildMenu();   // the main menu is shown first
+</script>
+</body>
+</html>
